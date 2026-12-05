@@ -1,133 +1,36 @@
-<p align="center">
-  <img src="docs/images/app-icon.png" width="132" alt="3105 app icon">
-</p>
+# ZUBI AIM
 
-<h1 align="center">3105</h1>
+![ZUBI AIM icon](branding/ZUBI_AIM_Icon.png)
 
-<p align="center">
-  A native iOS workspace for app-container files, portable patches, limited cleanup, and PosterBoard wallpaper packages.
-</p>
+Phiên bản 1.0.0 (1). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
+Giao diện đen graphite, vàng chanh, logo Z mới và khung vuông cắt góc.
+Trang chủ, menu, toggle, màn hình nhập key và các màn phụ dùng chung bộ giao diện.
 
-<p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0%20beta%203-E6753A?style=flat-square">
-  <img alt="iOS" src="https://img.shields.io/badge/iOS-26.0–26.6.1%20%7C%2027%20beta%201–4-222222?style=flat-square">
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-5-F05138?style=flat-square&logo=swift&logoColor=white">
-  <img alt="Languages" src="https://img.shields.io/badge/languages-English%20%7C%20Tiếng%20Việt%20%7C%20简体中文-E6753A?style=flat-square">
-</p>
+## Build IPA
 
-<p align="center">
-  <a href="README.vi.md">Tiếng Việt</a> ·
-  <a href="#compatibility">Compatibility</a> ·
-  <a href="#license">License</a>
-</p>
+Yêu cầu macOS và Xcode có iOS SDK. Mở `AppNew/ThreeOneOSFive.xcodeproj`,
+chọn scheme **ZUBIAIM**, hoặc chạy tại thư mục gốc:
 
-> [!WARNING]
-> 3105 is beta software for research and personal device management. Keep a backup and use it only on devices and data you own. Simulator screenshots demonstrate UI only; they do not verify device-level access.
-
-## Preview
-
-<p align="center">
-  <img src="docs/images/home.png" width="245" alt="3105 Home">
-  &nbsp;
-  <img src="docs/images/patches.png" width="245" alt="3105 Patches">
-  &nbsp;
-  <img src="docs/images/cleaner.png" width="245" alt="3105 Cleaner">
-</p>
-
-## Highlights
-
-- **App Data Browser** — resolves volatile container UUIDs to stable app bundle identifiers and exposes a native file workspace.
-- **File operations** — search, import multiple files, rename, delete, create files and folders, and safely handle name conflicts.
-- **Portable `.3105` patches** — bundle-based rules survive container-ID changes between devices; projects may include files or folders and support optional password protection.
-- **Limited Cleaner** — scans only each app's `Library/Caches` and `tmp`, shows the recoverable size, and requires confirmation before deletion.
-- **Wallpaper Lab** — imports `.tendies` packages, validates payloads, journals installed items, and resets only content installed by 3105.
-- **No jailbreak installation** — 3105 does not install a persistent jailbreak, bootstrap, or daemon and does not inject code into third-party apps. Because it still uses device exploits and can modify app data, no universal guarantee can be made against every app's integrity or jailbreak-detection policy.
-- **Localized interface** — English, Vietnamese, and Simplified Chinese.
-
-## Compatibility
-
-3105 enables device-level features only for builds explicitly verified by the project:
-
-| System | Verified range/builds |
-| --- | --- |
-| iOS 26 | 26.0 through 26.6.1 |
-| iOS 27 beta 1 | `24A5355q` |
-| iOS 27 beta 2 | `24A5370h` |
-| iOS 27 beta 3 | `24A5380h` |
-| iOS 27 beta 4 | `24A5390f` |
-
-Unlisted builds, including iOS 27 beta 5 and newer, are marked unsupported rather than assumed compatible.
-
-## Installation notes
-
-- Device functionality requires signing with an **enterprise certificate**.
-- SideStore, AltStore, 3uTools, and LiveContainer are not supported installation paths.
-- The target bundle identifier is intentionally `com.apple.mobile.MobileHouseArrest`; changing it can break the MHA-C2 app-container workflow.
-- The source tree does not contain certificates, provisioning profiles, signed applications, or IPA files; release assets may provide an unsigned IPA.
-
-## Project layout
-
-```text
-3105/
-├── ThreeOneOSFive/          # SwiftUI app, helpers, native bridges, localizations
-├── ThreeOneOSFive.xcodeproj # Xcode project and 3105 scheme
-└── docs/images/             # Repository artwork and current UI previews
+```sh
+bash tools/build_ipa.sh
 ```
 
-## License lifecycle and auto-restore
+Kết quả: `build/ZUBI_AIM.ipa` và `build/build-report.json`.
+GitHub Actions cung cấp workflow **Build ZUBI AIM**.
+IPA được build unsigned và cần ký trước khi cài. Source không kèm chứng chỉ.
 
-Every time the app verifies the saved key with the server it can also detect
-that the key has been invalidated out-of-band by the admin. When that happens
-(`expired`, `revoked`, `device_not_bound`, `device_limit_reached`,
-`build_revoked`, `build_unknown`, `build_missing`) the app calls
-`DevicePatchService.restoreAllAppliedPatches()` **before** switching to the
-license gate. That routine walks every patch project and:
+## Cài đặt và cấu hình
 
-1. **Journal-based restore**: for any project that has a pending
-   `PatchTransactionReceipt` (full project apply), replays the journal to
-   restore each rule from the per-transaction backup in
-   `Application Support/PatchProjects/Backups/`.
-2. **Rule-based restore**: for any rule whose current on-disk state still
-   matches the bundled replacement (single-rule toggle), calls
-   `setRuleState(false, rule:)` so the original payload bundled in the rule
-   is written back (or the file is removed for VIP / new-file rules).
+Luồng máy chủ, xác thực key và chức năng thiết bị theo source gốc được giữ.
+Bundle ID `com.apple.mobile.MobileHouseArrest` được giữ vì luồng hệ thống hiện tại
+phụ thuộc vào ID này. Cài bản này có thể thay thế app gốc trên cùng thiết bị.
+Build thành công không xác nhận key được máy chủ chấp nhận hoặc app chạy trên máy thật.
 
-Patch project files, workspaces, keychain content keys, and the saved license
-key are intentionally **left in place** so that renewing the key immediately
-re-enables the same patch projects — no re-import, no setup. Transient
-verification failures (`internal_error`, `missing_key`, `invalid_response`)
-do **not** trigger restore, since they may just be a flaky network.
+Icon SVG gốc nằm trong `branding/`. Để tạo lại PNG, cài Pillow rồi chạy
+`python3 tools/make_zubi_assets.py`. Đổi màu và shape trong
+`AppNew/ThreeOneOSFive/views/DesignSystem.swift`; đổi nhãn tab trong `tools/gen_branding.py`.
 
-## Server response signing
+## Ghi công và giấy phép
 
-All `patch-hub-web` API responses are wrapped in an RSA-signed envelope:
-
-```json
-{ "data": { ...payload... }, "signature": "BASE64_SIGNATURE" }
-```
-
-The iOS app verifies the signature in `helpers/SignedResponse.swift` using an
-XOR-obfuscated copy of the public key embedded in the binary. If verification
-fails (rotated key, MITM, fake server) the response is rejected with
-`"Phản hồi từ máy chủ không hợp lệ"` instead of being silently trusted.
-
-When the admin rotates the server RSA key pair
-(`node scripts/generate_rsa_keys.js`), the new public key base64 from
-`scripts/keys/public_key_base64.txt` must be re-encoded with the same
-**cycle-XOR** pattern (`bytes[i] XOR key[i % key.count]`) used by
-`SignedResponse.xorDecode` and pasted back into `SignedResponse.pubKeyBytes`
-before rebuilding the IPA. (We can't reuse `Obfuscated.decode` here because
-that helper enforces `bytes.count == key.count`, which would crash the app
-when the 392-byte public-key blob is decoded with a 32-byte XOR key.)
-
-## Security and responsible use
-
-Do not publish logs, app containers, cookies, account databases, or patch payloads containing personal data. Report security-sensitive issues privately to the maintainer.
-
-## Credits
-
-3105 is developed and designed by [YangJiii](https://x.com/duongduong0908). The project builds on research and community work from FilzaSlop, Pocket Poster/Nugget, CrazyMind90, forcequitOS, Dopamine, and their contributors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and upstream links.
-
-## License
-
-Original portions of 3105 are distributed under the [GNU General Public License v3.0](LICENSE). Third-party components remain subject to their respective upstream copyright and license terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Mã gốc 3105 được phát triển bởi YangJiii; xem tài liệu upstream trong `AppNew/README.md`,
+`LICENSE` và `THIRD_PARTY_NOTICES.md`. Các phần ghi công của upstream được giữ.

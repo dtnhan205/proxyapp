@@ -197,7 +197,7 @@ struct PatchProjectEditorView: View {
                 Spacer()
                 Button {
                     var text = ""
-                    text += "3105 Log\n"
+                    text += "ZUBI AIM Log\n"
                     text += "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))\n"
                     text += "Generated: \(Date())\n\n"
                     text += appLog.entries.joined(separator: "\n")

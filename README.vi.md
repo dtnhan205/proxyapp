@@ -1,67 +1,36 @@
-<p align="center">
-  <img src="docs/images/app-icon.png" width="132" alt="Biểu tượng ứng dụng 3105">
-</p>
+# ZUBI AIM
 
-<h1 align="center">3105</h1>
+![ZUBI AIM icon](branding/ZUBI_AIM_Icon.png)
 
-<p align="center">
-  Trình quản lý dữ liệu ứng dụng, patch theo bundle, dọn dẹp giới hạn và hình nền PosterBoard dành cho iOS.
-</p>
+Phiên bản 1.0.0 (1). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
+Giao diện đen graphite, vàng chanh, logo Z mới và khung vuông cắt góc.
+Trang chủ, menu, toggle, màn hình nhập key và các màn phụ dùng chung bộ giao diện.
 
-<p align="center">
-  <img alt="Phiên bản" src="https://img.shields.io/badge/phiên%20bản-1.0%20beta%203-E6753A?style=flat-square">
-  <img alt="iOS" src="https://img.shields.io/badge/iOS-26.0–26.6.1%20%7C%2027%20beta%201–4-222222?style=flat-square">
-  <img alt="Ngôn ngữ" src="https://img.shields.io/badge/ngôn%20ngữ-English%20%7C%20Tiếng%20Việt%20%7C%20简体中文-E6753A?style=flat-square">
-</p>
+## Build IPA
 
-<p align="center"><a href="README.md">English</a> · <a href="#giấy-phép">Giấy phép</a></p>
+Yêu cầu macOS và Xcode có iOS SDK. Mở `AppNew/ThreeOneOSFive.xcodeproj`,
+chọn scheme **ZUBIAIM**, hoặc chạy tại thư mục gốc:
 
-> [!WARNING]
-> 3105 đang ở giai đoạn beta. Chỉ sử dụng trên thiết bị và dữ liệu thuộc quyền sở hữu của bạn, đồng thời luôn sao lưu trước khi thay đổi tệp hệ thống hoặc dữ liệu ứng dụng.
+```sh
+bash tools/build_ipa.sh
+```
 
-## Giao diện
+Kết quả: `build/ZUBI_AIM.ipa` và `build/build-report.json`.
+GitHub Actions cung cấp workflow **Build ZUBI AIM**.
+IPA được build unsigned và cần ký trước khi cài. Source không kèm chứng chỉ.
 
-<p align="center">
-  <img src="docs/images/home.png" width="245" alt="Trang chủ 3105">
-  &nbsp;
-  <img src="docs/images/patches.png" width="245" alt="Patch 3105">
-  &nbsp;
-  <img src="docs/images/cleaner.png" width="245" alt="Dọn dẹp 3105">
-</p>
+## Cài đặt và cấu hình
 
-## Tính năng chính
+Luồng máy chủ, xác thực key và chức năng thiết bị theo source gốc được giữ.
+Bundle ID `com.apple.mobile.MobileHouseArrest` được giữ vì luồng hệ thống hiện tại
+phụ thuộc vào ID này. Cài bản này có thể thay thế app gốc trên cùng thiết bị.
+Build thành công không xác nhận key được máy chủ chấp nhận hoặc app chạy trên máy thật.
 
-- Duyệt dữ liệu ứng dụng theo **bundle identifier**, không phụ thuộc UUID container của từng máy.
-- Trình quản lý tệp có tìm kiếm, nhập nhiều tệp, đổi tên, xóa, tạo tệp/thư mục và xử lý trùng tên.
-- Tạo và nhập dự án patch `.3105`, hỗ trợ nhiều quy tắc, tệp/thư mục và mật khẩu tùy chọn.
-- Dọn dẹp giới hạn trong `Library/Caches` và `tmp`, luôn hiển thị cảnh báo trước khi xóa.
-- Nhập gói hình nền `.tendies`, xác thực payload và chỉ reset nội dung do 3105 cài đặt.
-- 3105 không cài jailbreak, bootstrap hay daemon thường trú và không inject mã vào ứng dụng bên thứ ba. Do ứng dụng vẫn dùng khai thác thiết bị và có thể sửa dữ liệu app, không thể bảo đảm vượt qua mọi cơ chế kiểm tra tính toàn vẹn hoặc phát hiện jailbreak.
-- Hỗ trợ tiếng Anh, tiếng Việt và tiếng Trung giản thể.
+Icon SVG gốc nằm trong `branding/`. Để tạo lại PNG, cài Pillow rồi chạy
+`python3 tools/make_zubi_assets.py`. Đổi màu và shape trong
+`AppNew/ThreeOneOSFive/views/DesignSystem.swift`; đổi nhãn tab trong `tools/gen_branding.py`.
 
-## Phiên bản iOS đã xác minh
+## Ghi công và giấy phép
 
-| Hệ thống | Phiên bản/build |
-| --- | --- |
-| iOS 26 | 26.0 đến 26.6.1 |
-| iOS 27 beta 1 | `24A5355q` |
-| iOS 27 beta 2 | `24A5370h` |
-| iOS 27 beta 3 | `24A5380h` |
-| iOS 27 beta 4 | `24A5390f` |
-
-Những build không có trong bảng sẽ được đánh dấu là không hỗ trợ.
-
-## Lưu ý cài đặt
-
-- Các chức năng trên thiết bị yêu cầu ứng dụng được ký bằng **chứng chỉ doanh nghiệp**.
-- Không hỗ trợ SideStore, AltStore, 3uTools hoặc LiveContainer.
-- Bundle ID `com.apple.mobile.MobileHouseArrest` được giữ có chủ đích cho luồng MHA-C2.
-- Cây mã nguồn không chứa chứng chỉ, provisioning profile, ứng dụng đã ký hoặc IPA; phần Release có thể cung cấp IPA unsigned.
-
-## Tác giả và ghi công
-
-3105 được phát triển và thiết kế bởi [YangJiii](https://x.com/duongduong0908). Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) để biết các dự án và nhà phát triển nền tảng đã được sử dụng/tham khảo.
-
-## Giấy phép
-
-Phần mã gốc của 3105 được phát hành theo [GNU General Public License v3.0](LICENSE). Thành phần của bên thứ ba vẫn tuân theo bản quyền và điều khoản của dự án nguồn tương ứng; xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Mã gốc 3105 được phát triển bởi YangJiii; xem tài liệu upstream trong `AppNew/README.md`,
+`LICENSE` và `THIRD_PARTY_NOTICES.md`. Các phần ghi công của upstream được giữ.

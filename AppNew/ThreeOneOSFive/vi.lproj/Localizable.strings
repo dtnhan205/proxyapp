@@ -14,12 +14,12 @@
 "common.finish" = "Hoàn thành";
 
 "update.title" = "Có bản cập nhật";
-"update.message" = "3105 %@ đã có trên GitHub.";
+"update.message" = "ZUBI AIM %@ đã có trên GitHub.";
 "update.agree" = "Đồng ý";
 "update.dismiss" = "Không hiển thị lại";
 "patch.error.wrong_password" = "Sai mật khẩu.";
 
-"attribution.title" = "Giới thiệu 3105";
+"attribution.title" = "Giới thiệu ZUBI AIM";
 "attribution.subtitle" = "Thông tin dự án";
 "attribution.link_section" = "Liên kết dự án";
 "attribution.url" = "URL";
@@ -30,18 +30,18 @@
 "onboarding.language_title" = "Chọn ngôn ngữ";
 "onboarding.language_subtitle" = "Bạn có thể đổi lại trong Cài đặt.";
 "onboarding.language_hint" = "Chọn một ngôn ngữ để tiếp tục.";
-"onboarding.welcome_title" = "Chào Mừng Đến Với 3105";
+"onboarding.welcome_title" = "Chào Mừng Đến Với ZUBI AIM";
 "onboarding.welcome_message" = "Ứng dụng được phát triển bởi YangJiii";
-"onboarding.welcome_badge" = "Định danh chính thức 3105";
+"onboarding.welcome_badge" = "Định danh chính thức ZUBI AIM";
 "onboarding.versions_title" = "Phiên bản iOS được hỗ trợ";
-"onboarding.versions_subtitle" = "3105 đã được xác minh trên các khoảng bên dưới. Build ngoài phạm vi sẽ bị chặn.";
+"onboarding.versions_subtitle" = "ZUBI AIM đã được xác minh trên các khoảng bên dưới. Build ngoài phạm vi sẽ bị chặn.";
 "onboarding.versions_footer" = "Thiết bị này: iOS %@ (%@)";
 "onboarding.beta" = "Beta";
 "onboarding.install_title" = "Yêu cầu chứng chỉ";
-"onboarding.install_message" = "3105 cần phương thức ký được hỗ trợ để truy cập các tính năng của thiết bị.";
+"onboarding.install_message" = "ZUBI AIM cần phương thức ký được hỗ trợ để truy cập các tính năng của thiết bị.";
 "onboarding.install_ok" = "Hoạt động với chứng chỉ doanh nghiệp, bao gồm eSign và các bản cài enterprise tương tự.";
 "onboarding.install_bad" = "Không hoạt động với SideStore, AltStore, 3uTools hoặc LiveContainer.";
-"onboarding.install_jailbreak" = "Trên iOS 16 đến iOS 18.7.1, 3105 sẽ không hoạt động nếu thiết bị đã jailbreak.";
+"onboarding.install_jailbreak" = "Trên iOS 16 đến iOS 18.7.1, ZUBI AIM sẽ không hoạt động nếu thiết bị đã jailbreak.";
 "onboarding.install_footer" = "Hãy dùng chứng chỉ được hỗ trợ trên thiết bị chưa jailbreak trước khi tiếp tục.";
 
 "dashboard.exploit_access" = "Quyền exploit";
@@ -70,7 +70,7 @@
 "dashboard.kernel_running" = "Đang kích hoạt…";
 "dashboard.kernel_active" = "Đã hoạt động";
 "dashboard.kernel_inactive" = "Chưa hoạt động";
-"dashboard.enterprise_signing" = "3105 chỉ hoạt động khi được ký bằng chứng chỉ doanh nghiệp. Không hỗ trợ SideStore, AltStore, 3uTools hoặc LiveContainer.";
+"dashboard.enterprise_signing" = "ZUBI AIM chỉ hoạt động khi được ký bằng chứng chỉ doanh nghiệp. Không hỗ trợ SideStore, AltStore, 3uTools hoặc LiveContainer.";
 "dashboard.features" = "Tính năng";
 "dashboard.features_footer" = "Bật Dọn dẹp hoặc Hình nền để hiển thị tính năng đó trong thanh điều hướng.";
 "tab.home" = "Trang chủ";
@@ -97,7 +97,7 @@
 "cleaner.clean_button" = "Dọn %@";
 "cleaner.cleaning" = "Đang dọn…";
 "cleaner.confirm_title" = "Xóa dữ liệu tạm?";
-"cleaner.confirm_message" = "3105 sẽ xóa vĩnh viễn Library/Caches và tmp của %lld ứng dụng đã chọn (%@). Hãy đóng các ứng dụng đó trước. Lần mở tiếp theo có thể chậm hơn khi tạo lại bộ nhớ đệm. Không thể hoàn tác.";
+"cleaner.confirm_message" = "ZUBI AIM sẽ xóa vĩnh viễn Library/Caches và tmp của %lld ứng dụng đã chọn (%@). Hãy đóng các ứng dụng đó trước. Lần mở tiếp theo có thể chậm hơn khi tạo lại bộ nhớ đệm. Không thể hoàn tác.";
 "cleaner.confirm_action" = "Dọn ngay";
 "cleaner.result_title" = "Đã dọn xong";
 "cleaner.result_message" = "Đã giải phóng %@ và xóa %lld tệp. Có %lld mục hoặc ứng dụng không thể dọn.";
@@ -109,7 +109,7 @@
 "cleaner.select_all_results" = "Chọn tất cả kết quả";
 
 "patch.title" = "Patch";
-"patch.menu_title" = "PROXY PATCH";
+"patch.menu_title" = "ZUBI AIM / MENU";
 "patch.menu_auto_badge" = "VIP VN";
 "patch.game_entry_notice_title" = "Cách sử dụng";
 "patch.game_entry_notice_subtitle" = "Làm theo cách sau để tránh lỗi";
@@ -138,13 +138,13 @@
 "patch.project" = "Dự án";
 "patch.project_name" = "Tên dự án";
 "patch.target_bundle" = "Bundle đích";
-"patch.workspace_bundle_footer" = "3105 tạo folder bundle này trong workspace có thể chỉnh sửa. UUID container không bao giờ được lưu.";
+"patch.workspace_bundle_footer" = "ZUBI AIM tạo folder bundle này trong workspace có thể chỉnh sửa. UUID container không bao giờ được lưu.";
 "patch.captured_content" = "Nội dung đã lấy";
-"patch.workspace_edit_footer" = "Sau khi tạo, hãy quản lý toàn bộ cây bundle trong workspace 3105 ở mục Tệp.";
+"patch.workspace_edit_footer" = "Sau khi tạo, hãy quản lý toàn bộ cây bundle trong workspace ZUBI AIM ở mục Tệp.";
 "patch.workspace" = "Workspace";
 "patch.open_workspace" = "Mở tệp patch";
 "patch.workspace_detail_footer" = "Chỉnh sửa trực tiếp cây bundle này. Áp dụng và Xuất sẽ tự đồng bộ vào gói .3105 đã mã hóa.";
-"patch.legacy_footer" = "Patch v1 cũ. Phiên bản 3105 này vẫn sử dụng đầy đủ được.";
+"patch.legacy_footer" = "Patch v1 cũ. Phiên bản ZUBI AIM này vẫn sử dụng đầy đủ được.";
 "patch.files" = "Tệp";
 "patch.folders" = "Thư mục";
 "patch.rules" = "Quy tắc";
@@ -185,7 +185,7 @@
 "patch.unlock" = "Mở khóa";
 "patch.apply" = "Áp dụng patch";
 "patch.restore" = "Khôi phục file gốc";
-"patch.apply_footer" = "Trước khi ghi, 3105 phân giải từng bundle trên thiết bị này và sao lưu mọi file gốc để khôi phục.";
+"patch.apply_footer" = "Trước khi ghi, ZUBI AIM phân giải từng bundle trên thiết bị này và sao lưu mọi file gốc để khôi phục.";
 "patch.apply_confirm_title" = "Áp dụng patch này?";
 "patch.apply_confirm_message" = "Mọi bundle identifier và đường dẫn tương đối sẽ được kiểm tra lại. File gốc được sao lưu trước lần ghi đầu tiên.";
 "patch.restore_confirm_title" = "Khôi phục các file gốc?";
@@ -197,7 +197,7 @@
 "patch.applied_message" = "Đã áp dụng mọi quy tắc và sao lưu các file gốc.";
 "patch.restored_message" = "Đã khôi phục các file gốc.";
 "patch.error.unsupported_format" = "Đây không phải là gói patch .3105 hợp lệ.";
-"patch.error.unsupported_version" = "Patch này yêu cầu phiên bản 3105 mới hơn. Hãy cập nhật ứng dụng trước khi nhập.";
+"patch.error.unsupported_version" = "Patch này yêu cầu phiên bản ZUBI AIM mới hơn. Hãy cập nhật ứng dụng trước khi nhập.";
 "patch.error.password_or_corrupt" = "Mật khẩu sai hoặc gói đã bị chỉnh sửa.";
 "patch.error.invalid_bundle" = "Hãy nhập bundle identifier hợp lệ của app, không phải UUID container.";
 "patch.error.unsafe_path" = "Đích phải là đường dẫn tương đối an toàn bên trong data container của app.";
@@ -343,7 +343,7 @@
 "logs.empty_message" = "Hoạt động exploit và chỉnh sửa sẽ xuất hiện tại đây trong phiên này.";
 
 "browser.title" = "Duyệt dữ liệu ứng dụng";
-"browser.workspace" = "Workspace 3105";
+"browser.workspace" = "Workspace ZUBI AIM";
 "browser.workspace_subtitle" = "Patch và tệp có trong Trên iPhone của tôi";
 "browser.loading" = "Đang tải…";
 "browser.empty" = "Chưa phân giải được bundle ứng dụng. Nhấn Thử lại để quét lại.";
@@ -488,26 +488,26 @@
 "wallpaper.recovery_summary" = "%lld descriptor đã cài";
 "wallpaper.restore" = "Khôi phục";
 "wallpaper.restored" = "Đã khôi phục";
-"wallpaper.recovery_footer" = "Khôi phục chỉ xóa các thư mục descriptor do đúng lần cài 3105 đó tạo ra. Hình nền có sẵn không nằm trong danh sách xóa.";
+"wallpaper.recovery_footer" = "Khôi phục chỉ xóa các thư mục descriptor do đúng lần cài ZUBI AIM đó tạo ra. Hình nền có sẵn không nằm trong danh sách xóa.";
 "wallpaper.safety" = "An toàn";
 "wallpaper.additive_only" = "Chỉ thêm descriptor mới, không thay thế Collections";
 "wallpaper.uuid_dynamic" = "Tự phân giải com.apple.PosterBoard";
 "wallpaper.archive_validation" = "Kiểm tra đường dẫn ZIP, dung lượng, symlink và CRC";
-"wallpaper.ios27_footer" = "PosterBoard phụ thuộc từng build. 3105 dò cấu trúc kho thật thay vì giả định generation 61, nhưng một số hình nền dùng plugin vẫn có thể không tương thích iOS 27.";
+"wallpaper.ios27_footer" = "PosterBoard phụ thuộc từng build. ZUBI AIM dò cấu trúc kho thật thay vì giả định generation 61, nhưng một số hình nền dùng plugin vẫn có thể không tương thích iOS 27.";
 "wallpaper.install" = "Áp dụng";
 "wallpaper.install_warning_title" = "Cài gói hình nền này?";
 "wallpaper.install_warning_message" = "Áp dụng “%@” gồm %lld hình nền trên iOS %@ (%@)? Hình nền có sẵn sẽ được giữ nguyên.";
-"wallpaper.installed_by_3105" = "Hình nền do 3105 thêm";
-"wallpaper.reset" = "Reset hình nền 3105";
-"wallpaper.reset_footer" = "Chỉ xóa hình nền do 3105 thêm.";
+"wallpaper.installed_by_3105" = "Hình nền do ZUBI AIM thêm";
+"wallpaper.reset" = "Reset hình nền ZUBI AIM";
+"wallpaper.reset_footer" = "Chỉ xóa hình nền do ZUBI AIM thêm.";
 "wallpaper.reset_title" = "Reset hình nền đã thêm?";
-"wallpaper.reset_message" = "Xóa %lld hình nền do 3105 thêm? Hình nền có sẵn sẽ được giữ nguyên.";
+"wallpaper.reset_message" = "Xóa %lld hình nền do ZUBI AIM thêm? Hình nền có sẵn sẽ được giữ nguyên.";
 "wallpaper.reset_done_title" = "Đã reset";
-"wallpaper.reset_done_message" = "Hình nền do 3105 thêm đã được xóa và PosterBoard đã được làm mới.";
+"wallpaper.reset_done_message" = "Hình nền do ZUBI AIM thêm đã được xóa và PosterBoard đã được làm mới.";
 "wallpaper.restore_title" = "Khôi phục lần cài này?";
-"wallpaper.restore_message" = "Thao tác này xóa %lld thư mục descriptor đã được 3105 thêm trước đó. Hình nền có trước khi cài vẫn được giữ nguyên.";
+"wallpaper.restore_message" = "Thao tác này xóa %lld thư mục descriptor đã được ZUBI AIM thêm trước đó. Hình nền có trước khi cài vẫn được giữ nguyên.";
 "wallpaper.delete_title" = "Xóa gói đã nhập?";
-"wallpaper.delete_message" = "“%@” sẽ bị xóa khỏi staging của 3105. Hình nền đã cài không bị ảnh hưởng.";
+"wallpaper.delete_message" = "“%@” sẽ bị xóa khỏi staging của ZUBI AIM. Hình nền đã cài không bị ảnh hưởng.";
 "wallpaper.importing" = "Đang kiểm tra gói .tendies…";
 "wallpaper.installing" = "Đang cài descriptor an toàn…";
 "wallpaper.restoring" = "Đang reset hình nền…";
@@ -518,20 +518,20 @@
 "wallpaper.install_done_opened" = "PosterBoard đã được mở để làm mới bộ sưu tập. Hãy đóng nó trong trình chuyển đổi ứng dụng rồi kiểm tra trình chọn hình nền Màn hình khóa.";
 "wallpaper.install_done_manual" = "Hãy mở trình chọn hình nền Màn hình khóa để làm mới PosterBoard. Nếu chưa thấy hình nền, hãy đóng PosterBoard trong trình chuyển đổi ứng dụng rồi thử lại.";
 "wallpaper.restore_done_title" = "Đã khôi phục lần cài";
-"wallpaper.restore_done_message" = "Các descriptor do 3105 thêm đã được xóa. 3105 đã yêu cầu PosterBoard làm mới.";
+"wallpaper.restore_done_message" = "Các descriptor do ZUBI AIM thêm đã được xóa. ZUBI AIM đã yêu cầu PosterBoard làm mới.";
 "wallpaper.operation_failed" = "Thao tác hình nền thất bại";
 "wallpaper.error.unsafe_container" = "PosterBoard trả về đường dẫn container không an toàn hoặc không đúng dạng.";
 "wallpaper.error.store_unavailable" = "Không thể truy cập kho extension PosterBoard trên build này.";
-"wallpaper.error.layout" = "3105 chưa hỗ trợ cấu trúc kho PosterBoard này. Không có dữ liệu hình nền nào bị thay đổi.";
+"wallpaper.error.layout" = "ZUBI AIM chưa hỗ trợ cấu trúc kho PosterBoard này. Không có dữ liệu hình nền nào bị thay đổi.";
 "wallpaper.error.package" = "Đây không phải gói .tendies được hỗ trợ.";
 "wallpaper.error.archive" = "Gói nén bị lỗi hoặc chứa đường dẫn không an toàn.";
 "wallpaper.error.symlink" = "Gói hình nền và thư mục đích không được chứa liên kết tượng trưng.";
-"wallpaper.error.size" = "Gói hình nền vượt giới hạn dung lượng hoặc số mục an toàn của 3105.";
+"wallpaper.error.size" = "Gói hình nền vượt giới hạn dung lượng hoặc số mục an toàn của ZUBI AIM.";
 "wallpaper.error.no_descriptors" = "Không tìm thấy descriptor hình nền được hỗ trợ trong gói này.";
-"wallpaper.error.access" = "3105 không thể lấy quyền đọc/ghi đã xác minh cho com.apple.PosterBoard.";
-"wallpaper.error.backup" = "Không thể ghi nhật ký khôi phục nên 3105 đã dừng cài đặt.";
+"wallpaper.error.access" = "ZUBI AIM không thể lấy quyền đọc/ghi đã xác minh cho com.apple.PosterBoard.";
+"wallpaper.error.backup" = "Không thể ghi nhật ký khôi phục nên ZUBI AIM đã dừng cài đặt.";
 "wallpaper.error.install" = "Cài đặt thất bại và mọi descriptor đã thêm trong lần thử này đã được rollback.";
-"wallpaper.error.restore" = "3105 không thể xóa an toàn toàn bộ descriptor của lần cài này.";
+"wallpaper.error.restore" = "ZUBI AIM không thể xóa an toàn toàn bộ descriptor của lần cài này.";
 "wallpaper.error.unknown" = "Đã xảy ra lỗi không mong muốn. Hãy kiểm tra Nhật ký phiên để biết chi tiết.";
 
 /* Home - Device Status */
