@@ -379,8 +379,10 @@ struct NeonToggleStyle: ToggleStyle {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel { configuration.label }
-        .accessibilityValue(configuration.isOn ? Text("On") : Text("Off"))
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(SwitchToggleStyle())
+        }
     }
 }
 
