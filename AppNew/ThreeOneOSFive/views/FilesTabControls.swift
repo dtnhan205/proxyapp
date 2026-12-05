@@ -96,7 +96,7 @@ struct FilesTabStrip: View {
         .foregroundStyle(isSelected ? AppTheme.accent : Color.secondary)
         .background(
             isSelected ? AppTheme.accent.opacity(0.12) : Color.secondary.opacity(0.08),
-            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            in: CutCornerRectangle(cornerRadius: 8, style: .continuous)
         )
         .contextMenu {
             Button {

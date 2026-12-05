@@ -78,35 +78,7 @@ struct RootView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 24) {
-                ZStack {
-                    Circle()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.0, green: 0.94, blue: 1.0),
-                                    Color(red: 1.0, green: 0.0, blue: 0.83)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 2
-                        )
-                        .frame(width: 88, height: 88)
-
-                    Image(systemName: "key.fill")
-                        .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.0, green: 0.94, blue: 1.0),
-                                    Color(red: 1.0, green: 0.0, blue: 0.83)
-                                ],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .shadow(color: Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.8), radius: 10)
-                }
+                AppLogo(size: 88)
 
                 VStack(spacing: 8) {
                     HStack(spacing: 6) {
@@ -115,7 +87,7 @@ struct RootView: View {
                     }
 
                     Text("Đang xác thực license key...")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
                         .foregroundColor(.white)
 
                     Text("Kiểm tra key từ bộ nhớ đệm với máy chủ")

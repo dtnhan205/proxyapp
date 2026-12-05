@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>ProxyIPA OB55</string>
+    <string>ZUBI AIM</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -13,13 +13,13 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>ProxyIPA OB55</string>
+    <string>ZUBI AIM</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.1.1</string>
+    <string>1.0.0</string>
     <key>CFBundleVersion</key>
-    <string>7</string>
+    <string>1</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -73,13 +73,13 @@
     <key>UIFileSharingEnabled</key>
     <true/>
     <key>AppReleaseDisplayVersion</key>
-    <string>2.1.1</string>
+    <string>1.0.0</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ProxyIPA OB55 needs access to photos for wallpaper customization.</string>
+	<string>ZUBI AIM needs access to photos for wallpaper customization.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>ProxyIPA OB55 needs access to documents.</string>
+	<string>ZUBI AIM needs access to documents.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>
@@ -104,7 +104,7 @@
         <string>_remotepairing._tcp</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>ProxyIPA tạo dịch vụ ghép đôi cục bộ để iPhone tự ghép với chính nó và kết nối tới dịch vụ hệ thống nhằm áp dụng mod (chỉ trên iOS 27+).</string>
+    <string>ZUBI AIM tạo dịch vụ ghép đôi cục bộ để iPhone tự ghép với chính nó và kết nối tới dịch vụ hệ thống nhằm áp dụng mod (chỉ trên iOS 27+).</string>
     <key>UIBackgroundModes</key>
     <array>
         <string>audio</string>

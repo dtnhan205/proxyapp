@@ -67,9 +67,9 @@ struct SupportStatusToast: View {
                         .foregroundStyle(Color.white.opacity(0.6))
                         .frame(width: 22, height: 22)
                         .background(
-                            Circle()
+                            CutCornerRectangle(cornerRadius: 4)
                                 .fill(Color.white.opacity(0.08))
-                                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+                                .overlay(CutCornerRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.18), lineWidth: 0.5))
                         )
                 }
                 .buttonStyle(.plain)
@@ -77,10 +77,10 @@ struct SupportStatusToast: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                CutCornerRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color.black.opacity(0.78))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(
                                 LinearGradient(
                                     colors: [

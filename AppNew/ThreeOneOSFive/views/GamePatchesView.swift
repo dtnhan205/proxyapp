@@ -209,7 +209,7 @@ struct GamePatchesView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 ZStack {
-                    Circle()
+                    CutCornerRectangle(cornerRadius: 4)
                         .fill(AppTheme.neonLime.opacity(0.18))
                         .frame(width: 24, height: 24)
                     Image(systemName: "shield.checkerboard")
@@ -228,9 +228,9 @@ struct GamePatchesView: View {
                     .foregroundStyle(AppTheme.neonLime)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
-                    .background(AppTheme.neonLime.opacity(0.14), in: Capsule())
+                    .background(AppTheme.neonLime.opacity(0.14), in: CutCornerRectangle(cornerRadius: 4))
                     .overlay(
-                        Capsule().strokeBorder(AppTheme.neonLime.opacity(0.5), lineWidth: 1)
+                        CutCornerRectangle(cornerRadius: 4).strokeBorder(AppTheme.neonLime.opacity(0.5), lineWidth: 1)
                     )
             }
 
@@ -282,9 +282,9 @@ struct GamePatchesView: View {
                         endPoint: .trailing
                     )
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
                 )
                 .shadow(color: AppTheme.neonLime.opacity(0.4), radius: 6)
@@ -297,7 +297,7 @@ struct GamePatchesView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         HStack(spacing: 4) {
-                            Circle()
+                            CutCornerRectangle(cornerRadius: 4)
                                 .fill(AppTheme.neonLime)
                                 .frame(width: 5, height: 5)
                             Text(language == .english ? "Purging traces & cache..." : "Đang dọn sạch log & telemetry...")
@@ -312,11 +312,11 @@ struct GamePatchesView: View {
 
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule()
+                            CutCornerRectangle(cornerRadius: 4)
                                 .fill(Color.white.opacity(0.08))
                                 .frame(height: 5)
 
-                            Capsule()
+                            CutCornerRectangle(cornerRadius: 4)
                                 .fill(
                                     LinearGradient(
                                         colors: [AppTheme.neonLime, AppTheme.neonCyan],
@@ -407,12 +407,10 @@ struct GamePatchesView: View {
             Rectangle()
                 .fill(AppTheme.neonCyan)
                 .frame(width: 3, height: 16)
-                .clipShape(RoundedRectangle(cornerRadius: 1.5))
+                .clipShape(CutCornerRectangle(cornerRadius: 1.5))
                 .shadow(color: AppTheme.neonCyan.opacity(0.8), radius: 4)
-            Image(systemName: "bolt.fill")
-                .font(.footnote)
-                .foregroundStyle(AppTheme.neonCyan)
-            Text(language.text("patch.menu_title"))
+            AppLogo(size: 24)
+            Text("ZUBI AIM / MENU")
                 .font(.subheadline.weight(.heavy))
                 .foregroundStyle(.primary)
                 .textCase(.uppercase)
@@ -433,9 +431,9 @@ struct GamePatchesView: View {
                     .foregroundStyle(AppTheme.neonCyan)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(AppTheme.neonCyan.opacity(0.14), in: Capsule())
+                    .background(AppTheme.neonCyan.opacity(0.14), in: CutCornerRectangle(cornerRadius: 4))
                     .overlay(
-                        Capsule().strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
+                        CutCornerRectangle(cornerRadius: 4).strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
                     )
                     .shadow(color: AppTheme.neonCyan.opacity(0.4), radius: 6)
             }
@@ -448,9 +446,9 @@ struct GamePatchesView: View {
         VStack(spacing: 8) {
             gameIconView
                 .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(CutCornerRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 20, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [AppTheme.neonCyan.opacity(0.7), AppTheme.neonMagenta.opacity(0.5)],
@@ -461,6 +459,11 @@ struct GamePatchesView: View {
                         )
                 )
                 .shadow(color: AppTheme.neonCyan.opacity(0.4), radius: 14, y: 6)
+
+            Text("ZUBI AIM")
+                .font(.system(size: 10, weight: .black, design: .monospaced))
+                .tracking(3)
+                .foregroundStyle(AppTheme.accent)
 
             Text(game.name)
                 .font(.title3.weight(.bold))
@@ -520,7 +523,7 @@ struct GamePatchesView: View {
                 .foregroundStyle(rowColor)
                 .frame(width: 38, height: 38)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [rowColor.opacity(0.25), rowColor.opacity(0.08)],
@@ -530,7 +533,7 @@ struct GamePatchesView: View {
                         )
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(rowColor.opacity(0.5), lineWidth: 1)
                 )
                 .shadow(color: rowColor.opacity(0.35), radius: 6)
@@ -863,11 +866,11 @@ struct GamePatchesView: View {
                     .padding(.vertical, 3)
                     .background(AppTheme.neonLime.opacity(0.2))
                     .foregroundStyle(AppTheme.neonLime)
-                    .cornerRadius(4)
+                    .clipShape(CutCornerRectangle(cornerRadius: 4))
                 }
                 Button {
                     var text = ""
-                    text += "PROXY VIP VN Patch Log\n"
+                    text += "ZUBI AIM Patch Log\n"
                     text += "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))\n"
                     text += "Generated: \(Date())\n\n"
                     text += appLog.entries.joined(separator: "\n")
@@ -924,9 +927,9 @@ struct GamePatchesView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: 340)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(CutCornerRectangle(cornerRadius: 8))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            CutCornerRectangle(cornerRadius: 8)
                 .strokeBorder(AppTheme.neonMagenta.opacity(0.4), lineWidth: 1)
         )
         .shadow(color: AppTheme.neonMagenta.opacity(0.3), radius: 10)

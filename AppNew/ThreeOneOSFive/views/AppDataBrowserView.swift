@@ -407,7 +407,7 @@ struct BrowserAppIcon: View {
             }
         }
         .frame(width: AppTheme.appIconSize, height: AppTheme.appIconSize)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 7, style: .continuous))
         .accessibilityHidden(true)
         .onAppear {
             guard resolvedIcon == nil, !didRequestIcon else { return }

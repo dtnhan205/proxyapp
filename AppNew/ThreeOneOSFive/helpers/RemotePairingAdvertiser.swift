@@ -164,7 +164,7 @@ final class RemotePairingAdvertiser: NSObject, ObservableObject, NetServiceDeleg
     @Published var clientConnected: Bool = false
     @Published var pinCode: String = ""
     @Published var statusMessage: String = "Nhấn để sinh PIN & ghép đôi"
-    @Published var advertisedName: String = "PROXY VIP VN"
+    @Published var advertisedName: String = "ZUBI AIM"
     @Published var listeningPort: UInt16 = 53279
     @Published var isWiFiConnected: Bool = false
     @Published var isPublishedSuccessfully: Bool = false

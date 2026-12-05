@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -33,7 +33,7 @@ struct RemotePairingSheetView: View {
 
             // Hiá»‡u á»©ng Ã¡nh sÃ¡ng ná»n
             VStack {
-                Circle()
+                CutCornerRectangle(cornerRadius: 4)
                     .fill(AppTheme.neonCyan.opacity(0.12))
                     .frame(width: 280, height: 280)
                     .blur(radius: 60)
@@ -229,7 +229,7 @@ struct RemotePairingSheetView: View {
                 Spacer()
 
                 HStack(spacing: 4) {
-                    Circle()
+                    CutCornerRectangle(cornerRadius: 4)
                         .fill(pairing.isPublishedSuccessfully ? AppTheme.neonLime : (pairing.isAdvertising ? AppTheme.neonAmber : Color.gray))
                         .frame(width: 6, height: 6)
                     Text(pairing.isPublishedSuccessfully ? "mDNS: OK" : (pairing.isAdvertising ? "WAITING" : "OFF"))
@@ -239,7 +239,7 @@ struct RemotePairingSheetView: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(Color.white.opacity(0.06))
-                .clipShape(Capsule())
+                .clipShape(CutCornerRectangle(cornerRadius: 4))
             }
 
             // Terminal View
@@ -268,9 +268,9 @@ struct RemotePairingSheetView: View {
             }
             .frame(maxWidth: .infinity)
             .background(Color(red: 0.02, green: 0.02, blue: 0.04))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                CutCornerRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(AppTheme.neonLime.opacity(0.25), lineWidth: 1)
             )
 
@@ -290,7 +290,7 @@ struct RemotePairingSheetView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(Color.white.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .buttonStyle(.plain)
 
@@ -308,7 +308,7 @@ struct RemotePairingSheetView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(AppTheme.neonLime.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .buttonStyle(.plain)
 
@@ -323,9 +323,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(12)
         .background(Color(red: 0.08, green: 0.08, blue: 0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(AppTheme.neonLime.opacity(0.3), lineWidth: 1)
         )
     }
@@ -363,7 +363,7 @@ struct RemotePairingSheetView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(AppTheme.neonCyan.opacity(0.12))
-                    .clipShape(Capsule())
+                    .clipShape(CutCornerRectangle(cornerRadius: 4))
                 }
                 .buttonStyle(.plain)
                 .disabled(isRunningProbe)
@@ -400,9 +400,9 @@ struct RemotePairingSheetView: View {
             }
             .frame(maxWidth: .infinity)
             .background(Color(red: 0.02, green: 0.02, blue: 0.04))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                CutCornerRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(AppTheme.neonCyan.opacity(0.25), lineWidth: 1)
             )
 
@@ -422,7 +422,7 @@ struct RemotePairingSheetView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(Color.white.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .buttonStyle(.plain)
 
@@ -440,7 +440,7 @@ struct RemotePairingSheetView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(AppTheme.neonCyan.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .buttonStyle(.plain)
 
@@ -455,9 +455,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(12)
         .background(Color(red: 0.08, green: 0.08, blue: 0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(AppTheme.neonCyan.opacity(0.3), lineWidth: 1)
         )
     }
@@ -483,7 +483,7 @@ struct RemotePairingSheetView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 ZStack {
-                    Circle()
+                    CutCornerRectangle(cornerRadius: 4)
                         .fill(AppTheme.neonLime.opacity(0.2))
                         .frame(width: 38, height: 38)
                     Image(systemName: "checkmark.seal.fill")
@@ -522,9 +522,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(14)
         .background(Color(red: 0.05, green: 0.16, blue: 0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(AppTheme.neonLime.opacity(0.8), lineWidth: 1.5)
         )
     }
@@ -534,7 +534,7 @@ struct RemotePairingSheetView: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Circle()
+                    CutCornerRectangle(cornerRadius: 4)
                         .fill(pairing.hasExistingPairing ? AppTheme.neonLime : (pairing.isAdvertising ? AppTheme.neonCyan : AppTheme.neonAmber))
                         .frame(width: 8, height: 8)
                         .scaleEffect(isPulsing ? 1.2 : 0.8)
@@ -574,9 +574,9 @@ struct RemotePairingSheetView: View {
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity)
         .background(Color(red: 0.10, green: 0.10, blue: 0.14))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(
                     (pairing.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonCyan).opacity(0.45),
                     lineWidth: 1
@@ -588,7 +588,7 @@ struct RemotePairingSheetView: View {
         ZStack {
             radarRingsView
 
-            Circle()
+            CutCornerRectangle(cornerRadius: 4)
                 .fill(
                     LinearGradient(
                         colors: pairing.hasExistingPairing
@@ -610,15 +610,15 @@ struct RemotePairingSheetView: View {
 
     private var radarRingsView: some View {
         ZStack {
-            Circle()
+            CutCornerRectangle(cornerRadius: 4)
                 .strokeBorder((pairing.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonCyan).opacity(0.25), lineWidth: 1.5)
                 .frame(width: 64, height: 64)
 
-            Circle()
+            CutCornerRectangle(cornerRadius: 4)
                 .strokeBorder((pairing.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonCyan).opacity(0.18), lineWidth: 1.5)
                 .frame(width: 92, height: 92)
 
-            Circle()
+            CutCornerRectangle(cornerRadius: 4)
                 .strokeBorder((pairing.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonCyan).opacity(0.11), lineWidth: 1.5)
                 .frame(width: 120, height: 120)
         }
@@ -676,9 +676,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(12)
         .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            CutCornerRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
         )
     }
@@ -701,9 +701,9 @@ struct RemotePairingSheetView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 38)
             .background(AppTheme.neonCyan.opacity(0.12))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                CutCornerRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(AppTheme.neonCyan.opacity(0.35), lineWidth: 1)
             )
         }
@@ -724,9 +724,9 @@ struct RemotePairingSheetView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 42)
             .background(Color.white.opacity(0.06))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                CutCornerRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(AppTheme.neonCyan.opacity(0.5), lineWidth: 1)
             )
         }
@@ -772,9 +772,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(14)
         .background(Color(red: 0.18, green: 0.12, blue: 0.05))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(AppTheme.neonAmber.opacity(0.6), lineWidth: 1)
         )
     }
@@ -798,9 +798,9 @@ struct RemotePairingSheetView: View {
                         .foregroundColor(AppTheme.neonCyan)
                         .frame(width: 42, height: 50)
                         .background(Color.black.opacity(0.6))
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            CutCornerRectangle(cornerRadius: 8, style: .continuous)
                                 .strokeBorder(AppTheme.neonCyan.opacity(0.6), lineWidth: 1.5)
                         )
                 }
@@ -814,9 +814,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(14)
         .background(Color(red: 0.12, green: 0.10, blue: 0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(AppTheme.neonAmber.opacity(0.5), lineWidth: 1)
         )
     }
@@ -868,7 +868,7 @@ struct RemotePairingSheetView: View {
 
                 stepRow(
                     number: 2,
-                    title: isEnglish ? "Tap 'Pair with PROXY VIP VN'" : "Nháº¥n 'GhÃ©p Ä‘Ã´i vá»›i PROXY VIP VN'",
+                    title: isEnglish ? "Tap 'Pair with ZUBI AIM'" : "Nháº¥n 'GhÃ©p Ä‘Ã´i vá»›i ZUBI AIM'",
                     desc: isEnglish ? "Confirm prompt and enter your device passcode" : "Báº¥m GhÃ©p Ä‘Ã´i vÃ  nháº­p máº­t mÃ£ iPhone Ä‘á»ƒ lÆ°u ghÃ©p Ä‘Ã´i há»‡ thá»‘ng"
                 )
 
@@ -881,9 +881,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(14)
         .background(Color(red: 0.08, green: 0.08, blue: 0.11))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
         )
     }
@@ -910,9 +910,9 @@ struct RemotePairingSheetView: View {
         }
         .padding(12)
         .background(Color.black.opacity(0.35))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            CutCornerRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
         )
     }
@@ -938,9 +938,9 @@ struct RemotePairingSheetView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
                     .background(AppTheme.neonLime.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(AppTheme.neonLime.opacity(0.4), lineWidth: 1)
                     )
                 }
@@ -960,7 +960,7 @@ struct RemotePairingSheetView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 34)
                     .background(Color.white.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
 
@@ -978,7 +978,7 @@ struct RemotePairingSheetView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 34)
                     .background(AppTheme.neonLime.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 */
@@ -993,7 +993,7 @@ struct RemotePairingSheetView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 34)
                         .background(Color.white.opacity(0.06))
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -1020,7 +1020,7 @@ struct RemotePairingSheetView: View {
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
         .background(Color.black.opacity(0.4))
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func stepRow(number: Int, title: String, desc: String) -> some View {
@@ -1030,7 +1030,7 @@ struct RemotePairingSheetView: View {
                 .foregroundColor(.black)
                 .frame(width: 20, height: 20)
                 .background(pairing.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonCyan)
-                .clipShape(Circle())
+                .clipShape(CutCornerRectangle(cornerRadius: 4))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

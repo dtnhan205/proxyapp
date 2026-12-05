@@ -350,7 +350,7 @@ enum DevicePatchService {
                     AppLog.shared.append("[PATCH] 💡 HƯỚNG DẪN XỬ LÝ LỖI READYFORSYNC:")
                     AppLog.shared.append("[PATCH] 1️⃣ Mở App Store, cài đặt app 'Apple Books' (Sách) nếu chưa có.")
                     AppLog.shared.append("[PATCH] 2️⃣ Mở app 'Sách' lên 1 lần để hệ thống kích hoạt AirTraffic.")
-                    AppLog.shared.append("[PATCH] 3️⃣ Quay lại PROXY VIP VN và nhấn patch lại.")
+                    AppLog.shared.append("[PATCH] 3️⃣ Quay lại ZUBI AIM và nhấn patch lại.")
                     throw PatchPackageError.message("Cần mở app 'Sách' (Apple Books) trên iPhone 1 lần rồi thử bật lại patch.")
                 } else if errStr.contains("Connection refused") || errStr.contains("49152") {
                     AppLog.shared.append("[PATCH] 💡 HƯỚNG DẪN XỬ LÝ LỖI KẾT NỐI:")

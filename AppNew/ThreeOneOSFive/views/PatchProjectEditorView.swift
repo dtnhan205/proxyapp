@@ -253,9 +253,9 @@ struct PatchProjectEditorView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: 280)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(CutCornerRectangle(cornerRadius: 8))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            CutCornerRectangle(cornerRadius: 8)
                 .strokeBorder(AppTheme.neonMagenta.opacity(0.4), lineWidth: 1)
         )
         .shadow(color: AppTheme.neonMagenta.opacity(0.3), radius: 10)

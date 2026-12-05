@@ -25,7 +25,7 @@ struct GamesHomeView: View {
     @State private var showingAnnouncementPopup = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14)]
+    private let columns = [GridItem(.adaptive(minimum: 140), spacing: 12)]
 
     var body: some View {
         NavigationStackCompat {
@@ -197,8 +197,9 @@ struct GamesHomeView: View {
     private var homeToolbar: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             HStack(spacing: 4) {
-                PulsingDot(color: AppTheme.neonLime, size: 6)
-                NeonReadout(text: "ONLINE", tint: AppTheme.neonLime)
+                Image(systemName: "square.dashed")
+                    .foregroundStyle(AppTheme.accent)
+                NeonReadout(text: "ZUBI / CONTROL", tint: AppTheme.neonCyan)
             }
         }
         ToolbarItem(placement: .navigationBarTrailing) {
@@ -300,117 +301,53 @@ struct GamesHomeView: View {
 
     // MARK: - Top Brand & Profile Header
     private var topHeaderSection: some View {
-        VStack(spacing: 10) {
-            // Brand bar: Logo & App name + Bell / Settings
-            HStack {
-                HStack(spacing: 8) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [AppTheme.neonCyan, AppTheme.neonMagenta],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.5
-                            )
-                            .frame(width: 32, height: 32)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color.white.opacity(0.04))
-                            )
-                        Image(systemName: "cpu.fill")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [AppTheme.neonCyan, AppTheme.neonIce],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    }
-
-                    Text("PROXYIPA OB55")
-                        .font(.system(size: 20, weight: .black, design: .monospaced))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [AppTheme.neonCyan, Color.white, AppTheme.neonMagenta],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 12) {
+                AppLogo(size: 52)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("ZUBI AIM")
+                        .font(.system(size: 26, weight: .black, design: .monospaced))
+                        .tracking(-1)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text("PRECISION / CONTROL")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(1.8)
+                        .foregroundStyle(AppTheme.accent)
                 }
-
-                Spacer()
-
-                NavigationLink {
-                    SettingsView()
-                } label: {
-                    ZStack {
-                        Circle()
-                            .fill(Color.white.opacity(0.06))
-                            .frame(width: 36, height: 36)
-                            .overlay(
-                                Circle().strokeBorder(AppTheme.neonCyan.opacity(0.35), lineWidth: 1)
-                            )
-                        Image(systemName: "bell.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(AppTheme.neonCyan)
-                    }
+                Spacer(minLength: 4)
+                NavigationLink { SettingsView() } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(width: 44, height: 44)
+                        .background(AppTheme.techCardFill, in: CutCornerRectangle(cornerRadius: 8))
+                        .overlay(CutCornerRectangle(cornerRadius: 8)
+                            .strokeBorder(AppTheme.techCardStroke, lineWidth: 1))
                 }
+                .accessibilityLabel(AppBranding.string("tabSettings", locale: language.rawValue))
             }
-
-            // User greeting / Level & Status bar
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [AppTheme.neonCyan.opacity(0.3), AppTheme.neonMagenta.opacity(0.3)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 38, height: 38)
-                        .overlay(
-                            Circle().strokeBorder(AppTheme.neonCyan.opacity(0.8), lineWidth: 1.2)
-                        )
-                    Image(systemName: "person.crop.circle.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(AppTheme.neonIce)
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("01 / ZUBI AIM")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(2)
+                        .foregroundStyle(AppTheme.pageBackground.opacity(0.65))
+                    Text(language == .english ? "CONTROL CENTER" : "BẢNG ĐIỀU KHIỂN")
+                        .font(.system(size: 18, weight: .black, design: .monospaced))
+                        .foregroundStyle(AppTheme.pageBackground)
+                        .lineLimit(2)
                 }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text("Hi, Gay")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.primary)
-                        Text("|")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                        Text("Ver 1.0.5")
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AppTheme.neonCyan)
-                    }
-                    Text("Device Verified & System Ready")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                PulsingDot(color: AppTheme.neonLime, size: 6)
+                Spacer(minLength: 4)
+                Image(systemName: "scope")
+                    .font(.system(size: 32, weight: .light))
+                    .foregroundStyle(AppTheme.pageBackground.opacity(0.75))
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.white.opacity(0.03))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-            )
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppTheme.accent, in: CutCornerRectangle(cornerRadius: 16))
         }
     }
 
@@ -427,10 +364,10 @@ struct GamesHomeView: View {
             // Header
             HStack(spacing: 6) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(AppTheme.neonCyan.opacity(0.8), lineWidth: 1)
                         .frame(width: 24, height: 24)
-                        .background(AppTheme.neonCyan.opacity(0.12).clipShape(RoundedRectangle(cornerRadius: 6)))
+                        .background(AppTheme.neonCyan.opacity(0.12).clipShape(CutCornerRectangle(cornerRadius: 6)))
                     Image(systemName: "iphone")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(AppTheme.neonCyan)
@@ -452,11 +389,11 @@ struct GamesHomeView: View {
         .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(red: 0.02, green: 0.05, blue: 0.10).opacity(0.9))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(AppTheme.neonCyan.opacity(0.75), lineWidth: 1.2)
         )
         .shadow(color: AppTheme.neonCyan.opacity(0.2), radius: 6)
@@ -467,10 +404,10 @@ struct GamesHomeView: View {
             // Header
             HStack(spacing: 6) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(AppTheme.neonLime.opacity(0.8), lineWidth: 1)
                         .frame(width: 24, height: 24)
-                        .background(AppTheme.neonLime.opacity(0.12).clipShape(RoundedRectangle(cornerRadius: 6)))
+                        .background(AppTheme.neonLime.opacity(0.12).clipShape(CutCornerRectangle(cornerRadius: 6)))
                     Image(systemName: "shield.checkerboard")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(AppTheme.neonLime)
@@ -518,7 +455,7 @@ struct GamesHomeView: View {
                         )
                     )
                     .foregroundStyle(.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                     .shadow(color: AppTheme.neonLime.opacity(0.4), radius: 4, y: 1)
                 }
                 .buttonStyle(.plain)
@@ -531,9 +468,9 @@ struct GamesHomeView: View {
                         .foregroundStyle(AppTheme.neonIce)
                         .frame(width: 28, height: 26)
                         .background(Color.white.opacity(0.06))
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            CutCornerRectangle(cornerRadius: 8, style: .continuous)
                                 .strokeBorder(AppTheme.neonIce.opacity(0.3), lineWidth: 0.8)
                         )
                 }
@@ -544,11 +481,11 @@ struct GamesHomeView: View {
         .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(red: 0.02, green: 0.08, blue: 0.04).opacity(0.9))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(AppTheme.neonLime.opacity(0.75), lineWidth: 1.2)
         )
         .shadow(color: AppTheme.neonLime.opacity(0.2), radius: 6)
@@ -604,10 +541,10 @@ struct GamesHomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(AppTheme.neonAmber.opacity(0.8), lineWidth: 1)
                         .frame(width: 24, height: 24)
-                        .background(AppTheme.neonAmber.opacity(0.12).clipShape(RoundedRectangle(cornerRadius: 6)))
+                        .background(AppTheme.neonAmber.opacity(0.12).clipShape(CutCornerRectangle(cornerRadius: 6)))
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(AppTheme.neonAmber)
@@ -658,7 +595,7 @@ struct GamesHomeView: View {
                         )
                     )
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
                     .shadow(color: Color.red.opacity(0.35), radius: 5, y: 1)
                 }
                 .disabled(isSubmittingFeedback)
@@ -698,7 +635,7 @@ struct GamesHomeView: View {
                         )
                     )
                     .foregroundStyle(.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
                     .shadow(color: AppTheme.neonLime.opacity(0.35), radius: 5, y: 1)
                 }
                 .disabled(isSubmittingFeedback)
@@ -708,11 +645,11 @@ struct GamesHomeView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(red: 0.04, green: 0.04, blue: 0.08).opacity(0.9))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(
                     LinearGradient(
                         colors: [
@@ -734,10 +671,10 @@ struct GamesHomeView: View {
             // Header
             HStack(spacing: 8) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(AppTheme.neonMagenta.opacity(0.8), lineWidth: 1.2)
                         .frame(width: 28, height: 28)
-                        .background(AppTheme.neonMagenta.opacity(0.12).clipShape(RoundedRectangle(cornerRadius: 8)))
+                        .background(AppTheme.neonMagenta.opacity(0.12).clipShape(CutCornerRectangle(cornerRadius: 8)))
                     Image(systemName: "book.pages.fill")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(AppTheme.neonMagenta)
@@ -757,8 +694,8 @@ struct GamesHomeView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(AppTheme.neonCyan.opacity(0.12))
-                .clipShape(Capsule())
-                .overlay(Capsule().strokeBorder(AppTheme.neonCyan.opacity(0.6), lineWidth: 1))
+                .clipShape(CutCornerRectangle(cornerRadius: 4))
+                .overlay(CutCornerRectangle(cornerRadius: 4).strokeBorder(AppTheme.neonCyan.opacity(0.6), lineWidth: 1))
             }
 
             // Video Preview Container
@@ -766,7 +703,7 @@ struct GamesHomeView: View {
                 showingVideoPlayer = true
             } label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 14, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [
@@ -778,7 +715,7 @@ struct GamesHomeView: View {
                             )
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            CutCornerRectangle(cornerRadius: 14, style: .continuous)
                                 .strokeBorder(
                                     LinearGradient(
                                         colors: [AppTheme.neonMagenta.opacity(0.6), AppTheme.neonCyan.opacity(0.3)],
@@ -792,11 +729,11 @@ struct GamesHomeView: View {
                     // Cyberpunk center play button
                     VStack(spacing: 12) {
                         ZStack {
-                            Circle()
+                            CutCornerRectangle(cornerRadius: 4)
                                 .strokeBorder(AppTheme.neonCyan.opacity(0.4), lineWidth: 1.5)
                                 .frame(width: 58, height: 58)
 
-                            Circle()
+                            CutCornerRectangle(cornerRadius: 4)
                                 .fill(
                                     LinearGradient(
                                         colors: [AppTheme.neonMagenta.opacity(0.35), AppTheme.neonCyan.opacity(0.2)],
@@ -806,7 +743,7 @@ struct GamesHomeView: View {
                                 )
                                 .frame(width: 50, height: 50)
                                 .overlay(
-                                    Circle().strokeBorder(AppTheme.neonMagenta.opacity(0.85), lineWidth: 1.5)
+                                    CutCornerRectangle(cornerRadius: 4).strokeBorder(AppTheme.neonMagenta.opacity(0.85), lineWidth: 1.5)
                                 )
                                 .shadow(color: AppTheme.neonMagenta.opacity(0.9), radius: 12)
 
@@ -853,7 +790,7 @@ struct GamesHomeView: View {
                         )
                     )
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
                     .shadow(color: AppTheme.neonMagenta.opacity(0.5), radius: 8, y: 2)
                 }
                 .buttonStyle(.plain)
@@ -871,9 +808,9 @@ struct GamesHomeView: View {
                     .padding(.vertical, 11)
                     .background(Color.white.opacity(0.04))
                     .foregroundStyle(AppTheme.neonCyan)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(AppTheme.neonCyan.opacity(0.7), lineWidth: 1.2)
                     )
                     .shadow(color: AppTheme.neonCyan.opacity(0.25), radius: 6)
@@ -884,11 +821,11 @@ struct GamesHomeView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            CutCornerRectangle(cornerRadius: 18, style: .continuous)
                 .fill(Color(red: 0.05, green: 0.03, blue: 0.10).opacity(0.85))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            CutCornerRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(
                     LinearGradient(
                         colors: [
@@ -970,9 +907,9 @@ struct GameCardView: View {
                 // by the static gradient + icon overlay below.
                 iconView
                     .frame(width: 56, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .clipShape(CutCornerRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
                     )
                     .shadow(color: .black.opacity(0.4), radius: 10, y: 6)
@@ -999,9 +936,9 @@ struct GameCardView: View {
             .background(AppTheme.techCardFill)
         }
         .background(Color.black.opacity(0.001))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(CutCornerRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            CutCornerRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(
                     LinearGradient(
                         colors: [
@@ -1177,7 +1114,7 @@ struct AnnouncementPopupDialog: View {
                 // Header badge bar
                 HStack(spacing: 10) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 8, style: .continuous)
                             .strokeBorder(
                                 LinearGradient(
                                     colors: [AppTheme.neonCyan, AppTheme.neonMagenta],
@@ -1189,7 +1126,7 @@ struct AnnouncementPopupDialog: View {
                             .frame(width: 30, height: 30)
                             .background(
                                 AppTheme.neonCyan.opacity(0.15)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                             )
 
                         Image(systemName: "megaphone.fill")
@@ -1266,9 +1203,9 @@ struct AnnouncementPopupDialog: View {
                                 .padding(.vertical, 9)
                                 .background(AppTheme.neonCyan.opacity(0.12))
                                 .foregroundStyle(AppTheme.neonCyan)
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .clipShape(CutCornerRectangle(cornerRadius: 8, style: .continuous))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    CutCornerRectangle(cornerRadius: 8, style: .continuous)
                                         .strokeBorder(AppTheme.neonCyan.opacity(0.5), lineWidth: 1)
                                 )
                             }
@@ -1293,9 +1230,9 @@ struct AnnouncementPopupDialog: View {
                         .padding(.vertical, 12)
                         .background(Color.white.opacity(0.08))
                         .foregroundStyle(.white.opacity(0.9))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            CutCornerRectangle(cornerRadius: 12, style: .continuous)
                                 .strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
                         )
                     }
@@ -1319,7 +1256,7 @@ struct AnnouncementPopupDialog: View {
                             )
                         )
                         .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .clipShape(CutCornerRectangle(cornerRadius: 12, style: .continuous))
                         .shadow(color: AppTheme.neonCyan.opacity(0.4), radius: 6, y: 2)
                     }
                     .buttonStyle(.plain)
@@ -1330,11 +1267,11 @@ struct AnnouncementPopupDialog: View {
             }
             .frame(maxWidth: 340)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                CutCornerRectangle(cornerRadius: 20, style: .continuous)
                     .fill(Color(red: 0.05, green: 0.04, blue: 0.11).opacity(0.96))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                CutCornerRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: [

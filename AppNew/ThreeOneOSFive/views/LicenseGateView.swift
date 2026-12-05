@@ -34,60 +34,40 @@ struct LicenseGateView: View {
     // MARK: - Layout
 
     private var content: some View {
-        VStack(spacing: 28) {
-            Spacer().frame(height: 12)
-            header
-            inputCard
-            activateButton
-            statusLine
-            timeoutBar
-            Spacer()
-            footer
+        ScrollView {
+            VStack(spacing: 24) {
+                Spacer().frame(height: 12)
+                header
+                inputCard
+                activateButton
+                statusLine
+                timeoutBar
+                Spacer()
+                footer
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 28)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 36)
+        .scrollDismissesKeyboard(.interactively)
+        .appBackground()
     }
 
     private var header: some View {
-        VStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.0, green: 0.94, blue: 1.0),
-                                Color(red: 1.0, green: 0.0, blue: 0.83)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.5
-                    )
-                    .frame(width: 96, height: 96)
-                Image(systemName: "key.fill")
-                    .font(.system(size: 36, weight: .semibold))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.0, green: 0.94, blue: 1.0),
-                                Color(red: 1.0, green: 0.0, blue: 0.83)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .shadow(color: Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.7), radius: 8)
+        VStack(spacing: 16) {
+            AppLogo(size: 84)
+            VStack(spacing: 6) {
+                Text("ZUBI AIM")
+                    .font(.system(size: 32, weight: .black, design: .monospaced))
+                    .tracking(-1)
+                    .foregroundStyle(.white)
+                Text("ACCESS / LICENSE")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .tracking(3)
+                    .foregroundStyle(AppTheme.accent)
             }
-
-            Text("KEY AUTH")
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .tracking(4)
-                .foregroundColor(Color(red: 0.0, green: 0.94, blue: 1.0))
-                .shadow(color: Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.55), radius: 10)
-
             Text("Nhập license key để mở khoá ứng dụng")
-                .font(.system(size: 13, weight: .regular, design: .monospaced))
-                .foregroundColor(Color(white: 0.6))
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
     }
@@ -108,15 +88,15 @@ struct LicenseGateView: View {
                 .padding(.vertical, 14)
                 .padding(.horizontal, 14)
                 .background(
-                    RoundedRectangle(cornerRadius: 10)
+                    CutCornerRectangle(cornerRadius: 10)
                         .fill(Color.white.opacity(0.05))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10)
+                            CutCornerRectangle(cornerRadius: 10)
                                 .stroke(
                                     LinearGradient(
                                         colors: [
-                                            Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.7),
-                                            Color(red: 1.0, green: 0.0, blue: 0.83).opacity(0.7)
+                                            AppTheme.neonCyan.opacity(0.7),
+                                            AppTheme.neonIce.opacity(0.7)
                                         ],
                                         startPoint: .leading,
                                         endPoint: .trailing
@@ -150,26 +130,26 @@ struct LicenseGateView: View {
                         .progressViewStyle(.circular)
                         .tint(.white)
                 }
-                Text(isBusy ? "ĐANG XÁC THỰC…" : "⚡ KÍCH HOẠT")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                Text(isBusy ? "ĐANG XÁC THỰC…" : "KÍCH HOẠT  →")
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
                     .tracking(2)
             }
-            .foregroundColor(.white)
+            .foregroundColor(AppTheme.pageBackground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background(
-                RoundedRectangle(cornerRadius: 12)
+                CutCornerRectangle(cornerRadius: 12)
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.95),
-                                Color(red: 1.0, green: 0.0, blue: 0.83).opacity(0.95)
+                                AppTheme.neonCyan.opacity(0.95),
+                                AppTheme.neonIce.opacity(0.95)
                             ],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
                     )
-                    .shadow(color: Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.5), radius: 14, x: 0, y: 0)
+                    .shadow(color: AppTheme.neonCyan.opacity(0.5), radius: 14, x: 0, y: 0)
             )
         }
         .disabled(isBusy || keyInput.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -200,13 +180,13 @@ struct LicenseGateView: View {
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.08))
-                    Capsule()
+                    CutCornerRectangle(cornerRadius: 4).fill(Color.white.opacity(0.08))
+                    CutCornerRectangle(cornerRadius: 4)
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 0.0, green: 0.94, blue: 1.0),
-                                    Color(red: 1.0, green: 0.0, blue: 0.83)
+                                    AppTheme.neonCyan,
+                                    AppTheme.neonIce
                                 ],
                                 startPoint: .leading,
                                 endPoint: .trailing

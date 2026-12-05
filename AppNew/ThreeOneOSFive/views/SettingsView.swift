@@ -77,7 +77,7 @@ struct SettingsView: View {
                 feedback.notificationOccurred(.success)
             }
         } message: {
-            Text("Trên iPhone: Cài đặt -> Quyền riêng tư & Bảo mật -> Chế độ nhà phát triển -> mục 'Ghép với PROXY VIP VN'. Hoặc bạn có thể nhập file pairing (.plist) trong cửa sổ ghép đôi để hoàn tất.")
+            Text("Trên iPhone: Cài đặt -> Quyền riêng tư & Bảo mật -> Chế độ nhà phát triển -> mục 'Ghép với ZUBI AIM'. Hoặc bạn có thể nhập file pairing (.plist) trong cửa sổ ghép đôi để hoàn tất.")
         }
         .sheet(isPresented: $showPairingSheet) {
             RemotePairingSheetView()
@@ -112,9 +112,9 @@ struct SettingsView: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(AppTheme.neonMagenta)
                 .frame(width: 40, height: 40)
-                .background(AppTheme.neonMagenta.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(AppTheme.neonMagenta.opacity(0.12), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(AppTheme.neonMagenta.opacity(0.55), lineWidth: 1)
                 )
                 .shadow(color: AppTheme.neonMagenta.opacity(0.45), radius: 8)
@@ -166,7 +166,7 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: 10) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 10, style: .continuous)
                             .fill(Color.black.opacity(0.2))
                             .frame(width: 36, height: 36)
 
@@ -205,7 +205,7 @@ struct SettingsView: View {
                         startPoint: .leading,
                         endPoint: .trailing
                     ),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    in: CutCornerRectangle(cornerRadius: 12, style: .continuous)
                 )
                 .shadow(
                     color: (pairingAdvertiser.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonCyan).opacity(0.4),
@@ -262,9 +262,9 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.white.opacity(0.06), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(AppTheme.neonLime.opacity(0.3), lineWidth: 1)
                 )
             }
@@ -301,10 +301,10 @@ struct SettingsView: View {
             ((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
                 ? AppTheme.neonLime
                 : (pairingAdvertiser.hasExistingPairing ? AppTheme.neonCyan : AppTheme.neonAmber)).opacity(0.12),
-            in: Capsule()
+            in: CutCornerRectangle(cornerRadius: 4)
         )
         .overlay(
-            Capsule()
+            CutCornerRectangle(cornerRadius: 4)
                 .strokeBorder(
                     ((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
                         ? AppTheme.neonLime
@@ -344,9 +344,9 @@ struct SettingsView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.white.opacity(0.04), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            CutCornerRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(iconColor.opacity(0.25), lineWidth: 1)
         )
     }
@@ -369,9 +369,9 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(Color.white.opacity(0.04), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                CutCornerRectangle(cornerRadius: 8, style: .continuous)
                     .strokeBorder(tint.opacity(0.35), lineWidth: 1)
             )
         }
@@ -414,10 +414,10 @@ struct SettingsView: View {
                             isActive
                                 ? AppTheme.neonCyan
                                 : AppTheme.neonCyan.opacity(0.10),
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            CutCornerRectangle(cornerRadius: 10, style: .continuous)
                                 .strokeBorder(
                                     AppTheme.neonCyan.opacity(isActive ? 0.9 : 0.35),
                                     lineWidth: 1
@@ -568,7 +568,7 @@ struct SettingsView: View {
 
     private var bundleDisplayName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
-            ?? "ProxyIPA OB55"
+            ?? "ZUBI AIM"
     }
 
     private var appVersion: String {

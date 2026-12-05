@@ -1,0 +1,47 @@
+name: Build ZUBI AIM
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['zubi-aim-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zubi-aim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ZUBI AIM IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build and package unsigned ARM64 IPA
+        run: bash tools/build_ipa.sh
+      - name: Inspect compiled executable
+        run: |
+          APP=build/ZUBIAIM.xcarchive/Products/Applications/ZUBIAIM.app
+          lipo -info "$APP/ZUBIAIM"
+          plutil -p "$APP/Info.plist"
+      - name: Upload IPA and build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZUBI-AIM-IPA
+          path: |
+            build/ZUBI_AIM.ipa
+            build/build-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZUBI-AIM-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7

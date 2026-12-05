@@ -46,11 +46,11 @@ struct KeyCountdownFooter: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color.black.opacity(0.45))
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [

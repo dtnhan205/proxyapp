@@ -57,9 +57,9 @@ class AppLog: ObservableObject {
         let dateStr = df.string(from: Date())
         let header = """
         \n══════════════════════════════════════════════════════════════════════
-        🚀 ProxyVipVn · PHIÊN LÀM VIỆC BẮT ĐẦU: \(dateStr)
+        🚀 ZUBI AIM · PHIÊN LÀM VIỆC BẮT ĐẦU: \(dateStr)
         📱 Thiết bị: \(AppInfo.displayMachineName) · iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))
-        📦 Ứng dụng: ProxyVipVn
+        📦 Ứng dụng: ZUBI AIM
         📁 Vị trí log: \(Self.logFileURL.path)
         ══════════════════════════════════════════════════════════════════════\n
         """

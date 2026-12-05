@@ -21,21 +21,21 @@ from pathlib import Path
 # Brand strings theo từng ngôn ngữ. Thêm/sửa ở đây khi muốn đổi tên hiển thị.
 BRAND_STRINGS = {
     "en": {
-        "tabHome":       "ProxyIPA OB55",
+        "tabHome":       "ZUBI AIM",
         "tabFiles":      "Files",
         "tabPatches":    "Patches",
         "tabSettings":   "Settings",
         "tabWallpapers": "Wallpapers",
     },
     "vi": {
-        "tabHome":       "ProxyIPA OB55",
+        "tabHome":       "ZUBI AIM",
         "tabFiles":      "Tệp",
         "tabPatches":    "Patch",
         "tabSettings":   "Cài đặt",
         "tabWallpapers": "Hình nền",
     },
     "zhHans": {
-        "tabHome":       "ProxyIPA OB55 DSW",
+        "tabHome":       "ZUBI AIM",
         "tabFiles":      "文件",
         "tabPatches":    "补丁",
         "tabSettings":   "设置",
