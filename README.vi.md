@@ -2,7 +2,7 @@
 
 ![ZUBI AIM icon](branding/ZUBI_AIM_Icon.png)
 
-Phiên bản 1.0.0 (1). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
+Phiên bản 1.0.1 (2). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
 Giao diện đen graphite, vàng chanh, logo Z mới và khung vuông cắt góc.
 Trang chủ, menu, toggle, màn hình nhập key và các màn phụ dùng chung bộ giao diện.
 
@@ -34,3 +34,5 @@ Icon SVG gốc nằm trong `branding/`. Để tạo lại PNG, cài Pillow rồi
 
 Mã gốc 3105 được phát triển bởi YangJiii; xem tài liệu upstream trong `AppNew/README.md`,
 `LICENSE` và `THIRD_PARTY_NOTICES.md`. Các phần ghi công của upstream được giữ.
+
+Trang chính chỉ có trạng thái thiết bị và danh sách game. Đã bỏ DNS Antiban, phản hồi client và các khối hướng dẫn.
