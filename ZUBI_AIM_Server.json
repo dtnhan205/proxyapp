@@ -1,0 +1,9 @@
+{
+  "name": "ZUBI AIM 1.0.3",
+  "version": "1.0.3",
+  "build": "4",
+  "token": "B14279676E694E6BDF49AE24",
+  "bundleId": "com.apple.mobile.MobileHouseArrest",
+  "apiBaseURL": "https://cheatproxyvip.click",
+  "signingFingerprint": "778c2b481ac9e8dd843297ad6708b663d676624dbf99f96b5eb4e8d33067df31"
+}

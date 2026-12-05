@@ -16,9 +16,9 @@ enum IntegrityChecker {
 
     /// Hard-coded SHA256 của plaintext URL. Nếu attacker đổi bytes array
     /// (dù vẫn XOR đúng decode ra URL khác) → hash mismatch → kill.
-    /// Match với `https://serveripa.proxyvip.click`.
+    /// Match với `https://cheatproxyvip.click`.
     private static let expectedBaseURLHashHex =
-        "36996bcbfa05fad33a3333788db884dd9377d1b3d70835209f17bc0d1daa60ce"
+        "07116a7687120a2cbf0d207ce16d25a4d4aeaa926fd4a6a72305dcffff493793"
 
     /// Hard-coded SHA256 của bundle identifier hợp lệ. Nếu attacker
     /// rebrand / re-sign app → bundle ID khác → mismatch → kill.
@@ -32,7 +32,7 @@ enum IntegrityChecker {
     /// Khi token này bị admin revoke (hoặc không tồn tại trên server) →
     /// mọi thiết bị đang dùng token sẽ bị phủ overlay "Đã có phiên bản
     /// mới" full-screen, persist qua UserDefaults.
-    static let buildToken: String = "T7S3465GYWVE3HS2Q45NVGEN"
+    static let buildToken: String = "B14279676E694E6BDF49AE24"
 
     /// Bundle identifier hiện tại, gửi kèm request để server đối chiếu.
     static let bundleIdentifier: String = Bundle.main.bundleIdentifier ?? expectedBundleID

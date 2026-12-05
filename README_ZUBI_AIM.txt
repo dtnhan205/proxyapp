@@ -1,5 +1,5 @@
 ZUBI AIM — SOURCE / BUILD
-Phiên bản: 1.0.2 (3)
+Phiên bản: 1.0.3 (4)
 
 Mở AppNew/ThreeOneOSFive.xcodeproj trên macOS, chọn scheme ZUBIAIM.
 Build unsigned: bash tools/build_ipa.sh
@@ -22,3 +22,6 @@ Ghi công và giấy phép upstream được giữ trong LICENSE và THIRD_PARTY
 Trang chính chỉ có trạng thái thiết bị và danh sách game. Đã bỏ DNS Antiban, phản hồi client và các khối hướng dẫn.
 
 Menu game đã bỏ toàn bộ khối Hệ thống Antiban / SAFE V2, nút kích hoạt và tiến trình của nút này.
+
+Máy chủ mới: https://cheatproxyvip.click. Khóa ký phản hồi được tách riêng cho server mới.
+Dữ liệu SUBI AIM trên server mới để trống theo yêu cầu; đăng ký build token trong ZUBI_AIM_Server.json rồi tạo key trước khi dùng app.
