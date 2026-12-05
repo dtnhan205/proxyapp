@@ -2,7 +2,7 @@
 
 ![ZUBI AIM icon](branding/ZUBI_AIM_Icon.png)
 
-Phiên bản 1.0.1 (2). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
+Phiên bản 1.0.2 (3). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
 Giao diện đen graphite, vàng chanh, logo Z mới và khung vuông cắt góc.
 Trang chủ, menu, toggle, màn hình nhập key và các màn phụ dùng chung bộ giao diện.
 
@@ -36,3 +36,5 @@ Mã gốc 3105 được phát triển bởi YangJiii; xem tài liệu upstream t
 `LICENSE` và `THIRD_PARTY_NOTICES.md`. Các phần ghi công của upstream được giữ.
 
 Trang chính chỉ có trạng thái thiết bị và danh sách game. Đã bỏ DNS Antiban, phản hồi client và các khối hướng dẫn.
+
+Menu game đã bỏ toàn bộ khối Hệ thống Antiban / SAFE V2, nút kích hoạt và tiến trình của nút này.

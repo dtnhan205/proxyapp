@@ -1,5 +1,5 @@
 ZUBI AIM — SOURCE / BUILD
-Phiên bản: 1.0.1 (2)
+Phiên bản: 1.0.2 (3)
 
 Mở AppNew/ThreeOneOSFive.xcodeproj trên macOS, chọn scheme ZUBIAIM.
 Build unsigned: bash tools/build_ipa.sh
@@ -20,3 +20,5 @@ Việc build không xác nhận app chạy trên thiết bị thật hoặc máy
 Ghi công và giấy phép upstream được giữ trong LICENSE và THIRD_PARTY_NOTICES.md.
 
 Trang chính chỉ có trạng thái thiết bị và danh sách game. Đã bỏ DNS Antiban, phản hồi client và các khối hướng dẫn.
+
+Menu game đã bỏ toàn bộ khối Hệ thống Antiban / SAFE V2, nút kích hoạt và tiến trình của nút này.
