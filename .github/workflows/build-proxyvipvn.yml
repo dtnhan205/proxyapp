@@ -131,10 +131,16 @@ jobs:
           zip -qr ProxyVipVn.ipa Payload
           cd "$GITHUB_WORKSPACE"
 
-          # Verify IPA hợp lệ: phải có Payload/ProxyVipVn.app/Info.plist
-          unzip -l build/ipa/ProxyVipVn.ipa | head -30
-          unzip -l build/ipa/ProxyVipVn.ipa | grep -q "Payload/ProxyVipVn.app/Info.plist" \
-            || { echo "::error::Invalid IPA structure"; exit 1; }
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile("build/ipa/ProxyVipVn.ipa") as ipa:
+              assert ipa.testzip() is None
+              info = plistlib.loads(ipa.read("Payload/ProxyVipVn.app/Info.plist"))
+              assert info["CFBundleShortVersionString"] == "2.1.2"
+              assert info["CFBundleVersion"] == "8"
+              assert info["DTPlatformName"] == "iphoneos"
+              print("Verified iOS IPA version 2.1.2 (8)")
+          PY
 
           IPA_SIZE=$(stat -f%z build/ipa/ProxyVipVn.ipa)
           echo "IPA size: $IPA_SIZE bytes"

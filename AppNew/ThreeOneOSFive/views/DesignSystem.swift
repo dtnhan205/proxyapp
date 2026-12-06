@@ -1,18 +1,10 @@
 import SwiftUI
 
-// MARK: - AppNew theme tokens (kept from original AppNew DesignSystem)
-// Existing AppTheme members used across CleanerView, FileBrowserView, etc.
-// MUST stay because 8+ views depend on them.
+// Shared violet / obsidian theme. Legacy token names keep feature views compatible.
 enum AppTheme {
-    static let accent = Color(
-        uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 1.00, green: 0.64, blue: 0.42, alpha: 1.00)
-                : UIColor(red: 0.85, green: 0.42, blue: 0.20, alpha: 1.00)
-        }
-    )
-    static let pageBackground = Color(uiColor: .systemBackground)
-    static let consoleBackground = Color(uiColor: .secondarySystemBackground)
+    static let accent = Color(red: 0.73, green: 0.47, blue: 1.00)
+    static let pageBackground = Color(red: 0.045, green: 0.027, blue: 0.075)
+    static let consoleBackground = Color(red: 0.09, green: 0.06, blue: 0.14)
     static let pageInset: CGFloat = 16
     static let rowIconSize: CGFloat = 17
     static let rowIconFrame: CGFloat = 28
@@ -22,171 +14,82 @@ enum AppTheme {
     static let appIconSize: CGFloat = 32
     static let emptyIconSize: CGFloat = 30
     static let selectionIconSize: CGFloat = 18
+    static let neonCyan = accent
+    static let neonIce = Color(red: 0.87, green: 0.75, blue: 1.00)
+    static let neonMagenta = Color(red: 0.82, green: 0.49, blue: 0.95)
+    static let neonLime = Color(red: 0.46, green: 0.87, blue: 0.70)
+    static let neonAmber = Color(red: 1.00, green: 0.77, blue: 0.43)
+    static let neonViolet = Color(red: 0.60, green: 0.40, blue: 0.94)
+    static let neonRed = Color(red: 1.00, green: 0.39, blue: 0.48)
+    static let techBackgroundTop = Color(red: 0.10, green: 0.06, blue: 0.17)
+    static let techBackgroundMid = pageBackground
+    static let techBackgroundBottom = Color(red: 0.025, green: 0.018, blue: 0.043)
+    static let techGlow = accent
+    static let techCardFill = Color(red: 0.095, green: 0.066, blue: 0.145)
+    static let techCardStroke = accent.opacity(0.32)
+    static let rowPalette: [Color] = [neonCyan, neonViolet, neonIce, neonMagenta]
+    static func rowColor(_ index: Int) -> Color { rowPalette[abs(index % rowPalette.count)] }
 }
 
-// MARK: - Cyberpunk Neon Palette (from root ThreeOneOSFive)
-// Bổ sung các thành phần cyberpunk mà GamesHomeView / GamePatchesView /
-// SupportStatusToast / KeyCountdownFooter cần (TechBackground, PulsingDot,
-// NeonReadout, PatchIconCatalog, NeonShimmerBar, ToastMessage,…).
-extension AppTheme {
-    /// Primary accent: electric cyan, the dominant neon of the cyberpunk palette.
-    static let neonCyan = Color(red: 0.00, green: 0.95, blue: 1.00)
-    /// Slightly cooler cyan used for backlights and borders.
-    static let neonIce = Color(red: 0.55, green: 1.00, blue: 1.00)
-    /// Hot magenta accent for highlights, errors and active toggles.
-    static let neonMagenta = Color(red: 1.00, green: 0.10, blue: 0.65)
-    /// Acid lime accent for "success" or "running" indicators.
-    static let neonLime = Color(red: 0.65, green: 1.00, blue: 0.20)
-    /// Warm neon amber, used as legacy accent on the few places we still highlight non-toggle rows.
-    static let neonAmber = Color(red: 1.00, green: 0.78, blue: 0.20)
-    /// Deep violet used as a tertiary accent (rare).
-    static let neonViolet = Color(red: 0.55, green: 0.30, blue: 1.00)
-    /// Bright neon red for errors, warnings and destructive actions.
-    static let neonRed = Color(red: 1.00, green: 0.25, blue: 0.25)
+/// Straight cut corners shared by fills, clipping and inset borders.
+struct CutCornerRectangle: InsettableShape {
+    var cornerRadius: CGFloat
+    var insetAmount: CGFloat = 0
 
-    // MARK: - Cyberpunk backdrop gradient (Home / per-game menu screens)
-    static let techBackgroundTop = Color(red: 0.03, green: 0.06, blue: 0.12)
-    static let techBackgroundMid = Color(red: 0.01, green: 0.02, blue: 0.06)
-    static let techBackgroundBottom = Color(red: 0.00, green: 0.00, blue: 0.03)
+    init(cornerRadius: CGFloat = 12, style: RoundedCornerStyle = .continuous) {
+        self.cornerRadius = cornerRadius
+    }
 
-    /// Glow that sits behind cards to make them feel like floating holograms.
-    static let techGlow = neonCyan
-    /// Card fill — a translucent slate-blue, slightly cooler than the background.
-    static let techCardFill = Color.white.opacity(0.04)
-    /// Card border — a dim neon line that lights up on focus.
-    static let techCardStroke = neonCyan.opacity(0.35)
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard r.width > 0, r.height > 0 else { return Path() }
+        let c = min(max(0, cornerRadius - insetAmount * 0.585786), min(r.width, r.height) / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + c, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY + c))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + c, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
+        p.closeSubpath()
+        return p
+    }
 
-    /// Per-row accent cycled across list items so each toggle has its own neon color.
-    static let rowPalette: [Color] = [
-        neonAmber,
-        neonMagenta,
-        neonCyan,
-        neonViolet,
-        neonLime,
-    ]
-
-    static func rowColor(_ index: Int) -> Color {
-        rowPalette[index % rowPalette.count]
+    func inset(by amount: CGFloat) -> CutCornerRectangle {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
     }
 }
 
-// MARK: - Cyberpunk Backdrop (Performance Optimized)
-
-/// Cyberpunk tech-style background: layered gradients + dot matrix + soft
-/// radial glow. Designed for low overhead — no always-running animations.
-///
-/// Performance notes:
-/// - Removed the previously-pulsing radial glow (10s `repeatForever`). Even at
-///   slow speeds, recomputing `blendMode(.screen)` opacity every frame cost
-///   ~1–2 ms per draw on older devices. The glow is now a static gradient.
-/// - The dot matrix is a single `Canvas` snapshot — it does not re-draw each
-///   frame.
-/// - Reduce-motion users see the same static variant.
 struct TechBackground: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var glowPhase: Double = 0
-
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    AppTheme.techBackgroundTop,
-                    AppTheme.techBackgroundMid,
-                    AppTheme.techBackgroundBottom,
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            TechDotMatrixCanvas()
-                .opacity(0.85)
-                .mask(
-                    RadialGradient(
-                        colors: [.white, .white, .clear],
-                        center: .center,
-                        startRadius: 80,
-                        endRadius: 480
-                    )
-                )
-
-            // Static radial glow — was pulsing every frame (10s `repeatForever`),
-            // which combined with `blendMode(.screen)` cost noticeable GPU time.
-            RadialGradient(
-                colors: [
-                    AppTheme.neonCyan.opacity(0.18),
-                    AppTheme.neonMagenta.opacity(0.05),
-                    .clear,
-                ],
-                center: .top,
-                startRadius: 0,
-                endRadius: 520
-            )
-            .blendMode(.screen)
-
-            TechScanlineOverlay()
-                .fill(Color.white.opacity(0.02))
-        }
-        .ignoresSafeArea()
-        // No `.onAppear` animation — kept the @State for source compatibility
-        // but the body no longer reads `glowPhase`, so the runtime does not
-        // schedule any animation drivers.
-    }
-}
-
-/// A canvas that draws a uniform dot matrix — replaces the previous hard grid so the
-/// background reads as a soft starfield / circuit-board rather than a square tile.
-private struct TechDotMatrixCanvas: View {
-    var spacing: CGFloat = 24
-    var dotRadius: CGFloat = 0.9
-
-    /// Subtle accent dots in cyan + magenta, scattered sparsely (every 5 cells along each axis)
-    /// to add visual depth.
-    private func isAccent(row: Int, col: Int) -> Bool {
-        (row % 5 == 0 && col % 7 == 0) || (row % 7 == 0 && col % 5 == 0)
-    }
-
-    var body: some View {
-        Canvas { context, size in
-            var col = 0
-            var x: CGFloat = spacing / 2
-            while x <= size.width {
-                var row = 0
-                var y: CGFloat = spacing / 2
-                while y <= size.height {
-                    let isAccentDot = isAccent(row: row, col: col)
-                    let radius = isAccentDot ? 1.6 : dotRadius
-                    let color = isAccentDot
-                        ? AppTheme.neonMagenta.opacity(0.28)
-                        : AppTheme.neonCyan.opacity(0.18)
-                    let rect = CGRect(
-                        x: x - radius,
-                        y: y - radius,
-                        width: radius * 2,
-                        height: radius * 2
-                    )
-                    context.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(color)
-                    )
-                    y += spacing
-                    row += 1
+            LinearGradient(colors: [AppTheme.techBackgroundTop, AppTheme.pageBackground, AppTheme.techBackgroundBottom],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [AppTheme.accent.opacity(0.13), .clear],
+                           center: .topTrailing, startRadius: 0, endRadius: 480)
+            Canvas { context, size in
+                var grid = Path()
+                for x in stride(from: CGFloat(0), through: size.width, by: 36) {
+                    grid.move(to: CGPoint(x: x, y: 0))
+                    grid.addLine(to: CGPoint(x: x, y: size.height))
                 }
-                x += spacing
-                col += 1
+                for y in stride(from: CGFloat(0), through: size.height, by: 36) {
+                    grid.move(to: CGPoint(x: 0, y: y))
+                    grid.addLine(to: CGPoint(x: size.width, y: y))
+                }
+                context.stroke(grid, with: .color(.white.opacity(0.025)), lineWidth: 0.5)
+                var rail = Path()
+                rail.move(to: CGPoint(x: size.width * 0.70, y: 0))
+                rail.addLine(to: CGPoint(x: size.width, y: size.width * 0.30))
+                context.stroke(rail, with: .color(AppTheme.accent.opacity(0.12)), lineWidth: 1)
             }
         }
-    }
-}
-
-private struct TechScanlineOverlay: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        var y: CGFloat = 0
-        while y <= rect.height {
-            path.addRect(CGRect(x: 0, y: y, width: rect.width, height: 1))
-            y += 3
-        }
-        return path
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -198,9 +101,9 @@ private struct TechCardStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(AppTheme.techCardFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppTheme.techCardFill, in: CutCornerRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                CutCornerRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: [
@@ -214,7 +117,9 @@ private struct TechCardStyle: ViewModifier {
                         lineWidth: 1
                     )
             )
-            .shadow(color: glowColor.opacity(glowOpacity), radius: 14, y: 0)
+            .overlay(alignment: .topLeading) {
+                Rectangle().fill(glowColor).frame(width: 28, height: 2).padding(.leading, 18)
+            }
     }
 }
 
@@ -249,9 +154,9 @@ private struct ToastOverlay: ViewModifier {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(.ultraThinMaterial, in: CutCornerRectangle(cornerRadius: 5))
                     .overlay(
-                        Capsule().strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
+                        CutCornerRectangle(cornerRadius: 5).strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
                     )
                     .shadow(color: AppTheme.neonCyan.opacity(0.35), radius: 20, y: 6)
                     .padding(.horizontal, 24)
@@ -351,11 +256,11 @@ struct NeonShimmerBar: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
+            CutCornerRectangle(cornerRadius: 2, style: .continuous)
                 .fill(tint.opacity(0.10))
                 .frame(width: width, height: 4)
 
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
+            CutCornerRectangle(cornerRadius: 2, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [tint.opacity(0.0), tint.opacity(0.95), tint.opacity(0.0)],
@@ -433,52 +338,33 @@ struct NeonToggleStyle: ToggleStyle {
     var offColor: Color = Color.white.opacity(0.18)
 
     func makeBody(configuration: Configuration) -> some View {
-        let isOn = configuration.isOn
         Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                configuration.isOn.toggle()
-            }
+            withAnimation(.easeOut(duration: 0.16)) { configuration.isOn.toggle() }
         } label: {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule()
-                    .fill(
-                        isOn
-                            ? LinearGradient(
-                                colors: [onColor.opacity(0.85), AppTheme.neonMagenta.opacity(0.55)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            : LinearGradient(
-                                colors: [offColor, offColor.opacity(0.5)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                    )
-                    .frame(width: 48, height: 28)
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(
-                                (isOn ? onColor : Color.white.opacity(0.25)).opacity(0.7),
-                                lineWidth: 1
-                            )
-                    )
-                    .shadow(
-                        color: isOn ? onColor.opacity(0.65) : .clear,
-                        radius: isOn ? 8 : 0
-                    )
-
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 22, height: 22)
-                    .shadow(
-                        color: isOn ? onColor.opacity(0.8) : .clear,
-                        radius: isOn ? 6 : 0
-                    )
-                    .padding(3)
+            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                CutCornerRectangle(cornerRadius: 5)
+                    .fill(configuration.isOn ? onColor.opacity(0.20) : offColor.opacity(0.4))
+                    .overlay(CutCornerRectangle(cornerRadius: 5)
+                        .strokeBorder(configuration.isOn ? onColor : offColor, lineWidth: 1))
+                CutCornerRectangle(cornerRadius: 2)
+                    .fill(configuration.isOn ? onColor : Color.white.opacity(0.5))
+                    .frame(width: 18, height: 18)
+                    .overlay {
+                        Image(systemName: configuration.isOn ? "checkmark" : "minus")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundStyle(AppTheme.pageBackground)
+                    }
+                    .padding(4)
             }
+            .frame(width: 48, height: 26)
+            .frame(minWidth: 48, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(configuration.isOn ? "On" : "Off")
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(SwitchToggleStyle())
+        }
     }
 }
 
@@ -501,7 +387,7 @@ struct AppRowIcon: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
+            CutCornerRectangle(cornerRadius: 7, style: .continuous)
                 .fill(tint.opacity(0.12))
             Image(systemName: systemName)
                 .font(.system(size: symbolSize, weight: .medium))
@@ -546,7 +432,7 @@ struct AppSearchField: View {
         .frame(minHeight: 36)
         .background(
             Color(uiColor: .secondarySystemFill),
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
         )
         .padding(.horizontal, AppTheme.pageInset)
         .padding(.vertical, 8)
@@ -556,26 +442,17 @@ struct AppSearchField: View {
 
 struct AppLogo: View {
     var size: CGFloat = 44
-
     var body: some View {
-        Group {
-            if let icon = UIImage(named: "AppIcon60x60")
-                ?? Bundle.main.path(forResource: "AppIcon60x60@2x", ofType: "png").flatMap(UIImage.init(contentsOfFile:))
-                ?? UIImage(named: "AppIcon") {
-                Image(uiImage: icon)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(AppTheme.accent)
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-        .accessibilityHidden(true)
+        Image(systemName: "square.stack.3d.up.fill")
+            .font(.system(size: size * 0.50, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(
+                LinearGradient(colors: [AppTheme.accent, AppTheme.neonViolet],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: CutCornerRectangle(cornerRadius: size * 0.17)
+            )
+            .accessibilityHidden(true)
     }
 }
 
@@ -583,55 +460,9 @@ struct AppLogo: View {
 // `Color(hex:)` đã được khai báo ở GamesHomeView.swift (line 290), không để tránh
 // "invalid redeclaration" error.
 
-// MARK: - AppBackground helper
-//
-// SwiftUI mặc định cho NavigationStack và List một opaque system background
-// che hết parent ZStack. Để ảnh nền `Background.imageset/background.png`
-// hiện được trên MỌI màn hình (Home, Settings, Game Detail, Cleaner, Files,
-// Onboarding, …), apply modifier `.appBackground()` ở root view của từng
-// trang — nó sẽ vẽ ảnh nền + lớp overlay đọc-chữ được (giống App.swift).
-//
-// Modifier này:
-//   • KHÔNG dùng `.ignoresSafeArea()` trực tiếp trên background view — đã biết
-//     nó gây bug SwiftUI: `.ignoresSafeArea()` trên background có thể lan lên
-//     parent (đặc biệt NavigationStack/List) khiến foreground view bị extend
-//     past safe area → giao diện bị tràn sang 2 bên màn hình.
-//   • Dùng `.scaledToFill() + .clipped()` để ảnh LUÔN fill và KHÔNG tràn
-//     ra ngoài frame của chính nó.
-//   • Overlay `.ultraThinMaterial` 55% + Color.black 18% để text cyan/magenta
-//     vẫn pop trên nền ảnh (giống App.swift root ZStack).
-//   • Ảnh nền KHÔNG phủ status bar / tab bar (chỉ fill trong safe area của
-//     foreground). Nếu caller muốn phủ kín, gọi thêm `.ignoresSafeArea()`
-//     ngoài cùng (sau `.appBackground()`).
+// Shared backdrop for NavigationStack, forms, lists and sheets.
 extension View {
-    /// Ảnh nền phủ kín view hiện tại. Dùng cho các màn đặt trong
-    /// NavigationStack/List mà system background mặc định che mất ảnh nền
-    /// global trong App.swift.
-    ///
-    /// Performance: `.ultraThinMaterial` is GPU-expensive — the system has to
-    /// re-blur the underlying image every time anything above it changes.
-    /// We keep it (it gives the cyberpunk frosted look) but lower its opacity
-    /// to 0.35 and lean on the static `Color.black.opacity(0.20)` overlay for
-    /// the rest of the darken. Result: similar visual, ~30% less blur work.
     func appBackground() -> some View {
-        self.background {
-            ZStack(alignment: .topLeading) {
-                Image("Background")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(0.35)
-
-                Color.black
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(0.20)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
+        self.background { TechBackground() }
     }
 }

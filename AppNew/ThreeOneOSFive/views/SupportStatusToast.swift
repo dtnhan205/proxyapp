@@ -77,10 +77,10 @@ struct SupportStatusToast: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                CutCornerRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color.black.opacity(0.78))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        CutCornerRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(
                                 LinearGradient(
                                     colors: [
