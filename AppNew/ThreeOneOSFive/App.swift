@@ -79,10 +79,12 @@ struct ThreeOneOSFiveApp: App {
             .environment(\.locale, language.locale)
             .onAppear {
                 appState.detectSupport()
+                LocalDevVPNManager.shared.refreshStatus()
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
                 appState.detectSupport()
+                LocalDevVPNManager.shared.refreshStatus()
             }
         }
     }

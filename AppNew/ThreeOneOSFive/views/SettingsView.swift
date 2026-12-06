@@ -58,6 +58,7 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        .onAppear { vpnManager.refreshStatus() }
         .preferredColorScheme(.dark)
         .alert(vpnAlertTitle, isPresented: $showVPNAlert) {
             Button("Mở Cài Đặt iPhone") {
@@ -155,7 +156,7 @@ struct SettingsView: View {
                     icon: vpnManager.isConnected ? "network" : "network.slash",
                     iconColor: vpnManager.isConnected ? AppTheme.neonLime : AppTheme.neonMagenta,
                     title: "LOCALDEV VPN",
-                    subtitle: vpnManager.isConnected ? "10.7.0.1 (Đã bật)" : "Chưa kết nối VPN",
+                    subtitle: vpnManager.isConnected ? "Đã bật (\(vpnManager.detectedInterfaceName))" : "Chưa phát hiện tunnel",
                     isPositive: vpnManager.isConnected
                 )
             }
@@ -288,7 +289,7 @@ struct SettingsView: View {
                 size: 6
             )
             Text((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
-                ? "SẴN SÀNG"
+                ? "ĐÃ PHÁT HIỆN VPN"
                 : (pairingAdvertiser.hasExistingPairing ? "ĐÃ GHÉP ĐÔI" : "CHƯA SẴN SÀNG"))
                 .font(.caption2.weight(.bold))
                 .foregroundStyle((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
