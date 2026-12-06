@@ -28,7 +28,9 @@ enum LocalDevVPNDetectionPolicy {
             knownTunnelAddresses.contains($0.address) || $0.peerAddress == peerHost
         }
         let routed = routedLocalAddress.flatMap { source in
-            candidates.first { $0.address == source && source.hasPrefix("10.7.") }
+            // A user may choose a custom tunnel address. The route to our
+            // LocalDevVPN peer must actually select this live tunnel address.
+            candidates.first { $0.address == source }
         }
         guard let interface = known ?? routed else { return nil }
         let tunnelIP: String
@@ -344,6 +346,10 @@ enum LocalDevVPNBridge {
             }
         } else {
             logEntry("VPN", "Chưa phát hiện tunnel LocalDevVPN trong các giao diện mạng hiện tại", icon: "⚠️")
+            let tunnelAddresses = snapshotIPv4Interfaces()
+                .filter { row in ["utun", "tun", "ppp", "ipsec"].contains(where: { row.name.hasPrefix($0) }) }
+                .map { "\($0.name)=\($0.address) (peer: \($0.peerAddress), up: \($0.isUp))" }
+            logEntry("VPN", "Tunnel IPv4 thấy được: \(tunnelAddresses.isEmpty ? "không có" : tunnelAddresses.joined(separator: ", "))", icon: "ℹ️")
         }
 
         // 3. KIỂM TRA FREE FIRE CONTAINERS VÀ DOCUMENTS

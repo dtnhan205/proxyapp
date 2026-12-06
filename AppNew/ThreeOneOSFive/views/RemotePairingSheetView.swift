@@ -191,7 +191,7 @@ struct RemotePairingSheetView: View {
         diagnosticLogs.append("[TEST] 🚀 BẮT ĐẦU KIỂM TRA INJECT VÀO \(target.displayName.uppercased())...")
         diagnosticLogs.append("[TEST] 📁 File Pairing: \(pairing.pairingFilePath) (\(pairing.hasExistingPairing ? "OK" : "CHƯA CÓ"))")
         let vpn = LocalDevVPNBridge.detectVPNInterface()
-        diagnosticLogs.append("[TEST] 🌐 LocalDevVPN: \(vpn.active ? "Đang BẬT (\(vpn.deviceIP))" : "Đang TẮT (Nên bật để mở cổng RSD 49152)")")
+        diagnosticLogs.append("[TEST] 🌐 LocalDevVPN: \(vpn.active ? "Đang BẬT (\(vpn.deviceIP))" : "Chưa phát hiện tunnel")")
         diagnosticLogs.append("[TEST] 📶 Wi-Fi IP: \(RemotePairingAdvertiser.getWiFiAddress() ?? "Không có")")
 
         Task {

@@ -24,6 +24,8 @@ check(match([]) == nil, "No interface means not detected")
 check(match([adapter("10.7.6.2")]) == nil, "A custom address requires routing evidence")
 check(match([adapter("10.7.6.2")], route: "10.7.6.2")?.tunnelIP == "10.7.6.2", "Accept an active custom tunnel routed to the device peer")
 check(match([adapter("10.7.6.2")], route: "192.168.1.20") == nil, "Reject a route using Wi-Fi instead of the tunnel")
+check(match([adapter("172.20.4.8")], route: "172.20.4.8")?.tunnelIP == "172.20.4.8", "Accept a custom tunnel IP when the peer route selects it")
+check(match([adapter("172.20.4.8")], route: "192.168.1.20") == nil, "Reject a custom tunnel whose peer route uses Wi-Fi")
 check(match([adapter("10.7.1.999")]) == nil, "Reject malformed IPv4")
 check(match([adapter("10.7.0.1", peer: "10.7.1.1")])?.tunnelIP == "10.7.1.1", "Handle legacy interface/peer orientation")
 
