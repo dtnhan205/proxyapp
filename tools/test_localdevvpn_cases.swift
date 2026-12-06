@@ -18,7 +18,7 @@ for address in ["10.7.1.1", "10.7.0.0", "10.7.0.2"] {
 }
 check(match([adapter("10.7.1.1", up: false)]) == nil, "Ignore a disconnected/down tunnel")
 check(match([adapter("10.7.0.1", name: "en0")], route: "10.7.0.1") == nil, "Wi-Fi on the same subnet is not a VPN")
-check(match([adapter("10.8.0.2")], route: "10.8.0.2") == nil, "Do not label an unrelated VPN as LocalDevVPN")
+check(match([adapter("10.8.0.2")], route: "192.168.1.20") == nil, "Do not label an unrelated VPN whose route does not reach the peer")
 check(match([adapter("fe80::1")]) == nil, "Ignore unrelated IPv6 tunnel entries")
 check(match([]) == nil, "No interface means not detected")
 check(match([adapter("10.7.6.2")]) == nil, "A custom address requires routing evidence")
