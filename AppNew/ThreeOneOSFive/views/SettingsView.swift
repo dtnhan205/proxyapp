@@ -97,7 +97,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     PulsingDot(color: AppTheme.neonCyan, size: 6)
-                    NeonReadout(text: "TheNhanCheat", tint: AppTheme.neonCyan)
+                    NeonReadout(text: "luan_cheat", tint: AppTheme.neonCyan)
                 }
                 Text(bundleDisplayName)
                     .font(.title3.weight(.bold))
