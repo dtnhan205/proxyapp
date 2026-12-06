@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Cá»­a sá»• hiá»ƒn thá»‹ tráº¡ng thÃ¡i vÃ  hÆ°á»›ng dáº«n GhÃ©p ÄÃ´i iOS 27 (RemotePairing)
-/// TÆ°Æ¡ng thÃ­ch hoÃ n toÃ n vá»›i cÆ¡ cháº¿ ghÃ©p Ä‘Ã´i khÃ´ng dÃ¢y (Developer Mode) vÃ  AirTraffic/LocalDevVPN cá»§a iOS 27+.
+/// Cửa sổ hiển thị trạng thái và hướng dẫn Ghép Đôi iOS 27 (RemotePairing)
+/// Tương thích hoàn toàn với cơ chế ghép đôi không dây (Developer Mode) và AirTraffic/LocalDevVPN của iOS 27+.
 struct RemotePairingSheetView: View {
     @Environment(\.presentationMode) var presentationMode
     @ObservedObject private var pairing = RemotePairingAdvertiser.shared
@@ -20,6 +20,8 @@ struct RemotePairingSheetView: View {
     @State private var showTestInjectAlert: Bool = false
     @State private var testInjectAlertText: String = ""
     @State private var showShareSheet: Bool = false
+    @State private var showVPNAlert = false
+    @State private var vpnAlertMessage = ""
 
     private var isEnglish: Bool {
         languageCode == AppLanguage.english.rawValue
@@ -27,11 +29,11 @@ struct RemotePairingSheetView: View {
 
     var body: some View {
         ZStack {
-            // Ná»n tá»‘i Cyberpunk sang trá»ng
+            // Nền tối Cyberpunk sang trọng
             Color(red: 0.05, green: 0.05, blue: 0.08)
                 .ignoresSafeArea()
 
-            // Hiá»‡u á»©ng Ã¡nh sÃ¡ng ná»n
+            // Hiệu ứng ánh sáng nền
             VStack {
                 Circle()
                     .fill(AppTheme.neonCyan.opacity(0.12))
@@ -50,37 +52,37 @@ struct RemotePairingSheetView: View {
 
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 16) {
-                        // Banner ThÃ nh cÃ´ng náº¿u ÄÃƒ CÃ“ FILE PAIRING
+                        // Banner Thành công nếu ĐÃ CÓ FILE PAIRING
                         if pairing.hasExistingPairing {
                             pairedSuccessBanner
                         }
 
-                        // Cáº£nh bÃ¡o Wi-Fi náº¿u CHÆ¯A GHÃ‰P ÄÃ”I vÃ  Ä‘ang dÃ¹ng 4G
+                        // Cảnh báo Wi-Fi nếu CHƯA GHÉP ĐÔI và đang dùng 4G
                         if !pairing.hasExistingPairing && !pairing.isWiFiConnected {
                             wifiWarningCard
                         }
 
-                        // Card Tráº¡ng thÃ¡i phÃ¡t sÃ³ng Bonjour / Conduit
+                        // Card Trạng thái phát sóng Bonjour / Conduit
                         broadcastingCard
 
-                        // Card HÃ nh Ä‘á»™ng ghÃ©p Ä‘Ã´i (Nháº­p file .plist)
+                        // Card Hành động ghép đôi (Nhập file .plist)
                         quickActionsCard
 
-                        // Card Nháº­t kÃ½ phÃ¡t tÃ­n hiá»‡u ghÃ©p Ä‘Ã´i Bonjour (Realtime)
+                        // Card Nhật ký phát tín hiệu ghép đôi Bonjour (Realtime)
                         // livePairingLogsCard
 
-                        // Card Nháº­t kÃ½ kiá»ƒm tra thá»±c táº¿ File Pairing & Documents Free Fire
+                        // Card Nhật ký kiểm tra thực tế File Pairing & Documents Free Fire
                         // diagnosticConsoleCard
 
-                        // Card MÃ£ PIN (náº¿u cÃ³ yÃªu cáº§u tá»« há»‡ thá»‘ng)
+                        // Card Mã PIN (nếu có yêu cầu từ hệ thống)
                         if !pairing.pinCode.isEmpty {
                             pinCodeCard
                         }
 
-                        // Card CÃ¡c bÆ°á»›c thá»±c hiá»‡n chi tiáº¿t
+                        // Card Các bước thực hiện chi tiết
                         pairingStepsCard
 
-                        // Card ThÃ´ng sá»‘ ká»¹ thuáº­t
+                        // Card Thông số kỹ thuật
                         techDetailsCard
 
                         Spacer(minLength: 20)
@@ -122,29 +124,29 @@ struct RemotePairingSheetView: View {
             }
         }
         .alert(
-            isEnglish ? "Delete pairing record?" : "XÃ¡c nháº­n xoÃ¡ file Pairing?",
+            isEnglish ? "Delete pairing record?" : "Xác nhận xoá file Pairing?",
             isPresented: $showClearAlert
         ) {
-            Button(isEnglish ? "Delete" : "XoÃ¡", role: .destructive) {
+            Button(isEnglish ? "Delete" : "Xoá", role: .destructive) {
                 pairing.clearPairing()
                 runProbe()
             }
-            Button(isEnglish ? "Cancel" : "Huá»·", role: .cancel) {}
+            Button(isEnglish ? "Cancel" : "Huỷ", role: .cancel) {}
         } message: {
             Text(isEnglish
                 ? "This will delete the pairing credentials from the device."
-                : "HÃ nh Ä‘á»™ng nÃ y sáº½ xoÃ¡ file pairing hiá»‡n táº¡i Ä‘á»ƒ báº¡n cÃ³ thá»ƒ táº¡o má»›i hoáº·c nháº­p file khÃ¡c.")
+                : "Hành động này sẽ xoá file pairing hiện tại để bạn có thể tạo mới hoặc nhập file khác.")
         }
         .alert(
-            isEnglish ? "Copied to Clipboard" : "ÄÃ£ sao chÃ©p nháº­t kÃ½",
+            isEnglish ? "Copied to Clipboard" : "Đã sao chép nhật ký",
             isPresented: $showCopiedAlert
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(isEnglish ? "Diagnostic logs copied successfully." : "ToÃ n bá»™ nháº­t kÃ½ kiá»ƒm tra Ä‘Ã£ Ä‘Æ°á»£c sao chÃ©p vÃ o bá»™ nhá»› táº¡m.")
+            Text(isEnglish ? "Diagnostic logs copied successfully." : "Toàn bộ nhật ký kiểm tra đã được sao chép vào bộ nhớ tạm.")
         }
         .alert(
-            isEnglish ? "Inject Test Result" : "Káº¿t Quáº£ Kiá»ƒm Tra Inject",
+            isEnglish ? "Inject Test Result" : "Kết Quả Kiểm Tra Inject",
             isPresented: $showTestInjectAlert
         ) {
             Button("OK", role: .cancel) {}
@@ -154,7 +156,11 @@ struct RemotePairingSheetView: View {
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(activityItems: [AppLog.shared.exportLogURL()])
         }
+        .alert("LocalDevVPN", isPresented: $showVPNAlert) {
+            Button(isEnglish ? "OK" : "Đóng", role: .cancel) {}
+        } message: { Text(vpnAlertMessage) }
         .onAppear {
+            vpnManager.refreshStatus()
             isPulsing = true
             if !pairing.isAdvertising {
                 pairing.startAdvertising()
@@ -181,28 +187,28 @@ struct RemotePairingSheetView: View {
         isTestingInject = true
 
         let target = FreeFirePatchService.selectedTarget
-        diagnosticLogs.append("â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•")
-        diagnosticLogs.append("[TEST] ðŸš€ Báº®T Äáº¦U KIá»‚M TRA INJECT VÃ€O \(target.displayName.uppercased())...")
-        diagnosticLogs.append("[TEST] ðŸ“ File Pairing: \(pairing.pairingFilePath) (\(pairing.hasExistingPairing ? "OK" : "CHÆ¯A CÃ“"))")
+        diagnosticLogs.append("═══════════════════════════════════════════════")
+        diagnosticLogs.append("[TEST] 🚀 BẮT ĐẦU KIỂM TRA INJECT VÀO \(target.displayName.uppercased())...")
+        diagnosticLogs.append("[TEST] 📁 File Pairing: \(pairing.pairingFilePath) (\(pairing.hasExistingPairing ? "OK" : "CHƯA CÓ"))")
         let vpn = LocalDevVPNBridge.detectVPNInterface()
-        diagnosticLogs.append("[TEST] ðŸŒ LocalDevVPN: \(vpn.active ? "Äang Báº¬T (\(vpn.deviceIP))" : "Äang Táº®T (NÃªn báº­t Ä‘á»ƒ má»Ÿ cá»•ng RSD 49152)")")
-        diagnosticLogs.append("[TEST] ðŸ“¶ Wi-Fi IP: \(RemotePairingAdvertiser.getWiFiAddress() ?? "KhÃ´ng cÃ³")")
+        diagnosticLogs.append("[TEST] 🌐 LocalDevVPN: \(vpn.active ? "Đang BẬT (\(vpn.deviceIP))" : "Đang TẮT (Nên bật để mở cổng RSD 49152)")")
+        diagnosticLogs.append("[TEST] 📶 Wi-Fi IP: \(RemotePairingAdvertiser.getWiFiAddress() ?? "Không có")")
 
         Task {
             do {
                 try await FreeFirePatchService.inject(target: target)
                 await MainActor.run {
                     self.isTestingInject = false
-                    self.diagnosticLogs.append("[TEST] ðŸŽ‰ Káº¾T QUáº¢: INJECT THÃ€NH CÃ”NG 100% VÃ€O GAME!")
-                    self.diagnosticLogs.append("[TEST] ðŸ’¡ Báº¡n cÃ³ thá»ƒ má»Ÿ \(target.displayName) Ä‘á»ƒ tráº£i nghiá»‡m.")
-                    self.testInjectAlertText = "ðŸŽ‰ INJECT THÃ€NH CÃ”NG!\nÄÃ£ náº¡p toÃ n bá»™ module cheat vÃ o \(target.displayName) qua káº¿t ná»‘i Developer Mode!"
+                    self.diagnosticLogs.append("[TEST] 🎉 KẾT QUẢ: INJECT THÀNH CÔNG 100% VÀO GAME!")
+                    self.diagnosticLogs.append("[TEST] 💡 Bạn có thể mở \(target.displayName) để trải nghiệm.")
+                    self.testInjectAlertText = "🎉 INJECT THÀNH CÔNG!\nĐã nạp toàn bộ module cheat vào \(target.displayName) qua kết nối Developer Mode!"
                     self.showTestInjectAlert = true
                 }
             } catch {
                 await MainActor.run {
                     self.isTestingInject = false
-                    self.diagnosticLogs.append("[TEST] âŒ Lá»–I INJECT: \(error.localizedDescription)")
-                    self.testInjectAlertText = "âŒ Lá»–I INJECT:\n\(error.localizedDescription)\n\nðŸ‘‰ Vui lÃ²ng xem chi tiáº¿t trong khung 'NHáº¬T KÃ KIá»‚M TRA TRUY Cáº¬P THá»°C Táº¾' bÃªn dÆ°á»›i!"
+                    self.diagnosticLogs.append("[TEST] ❌ LỖI INJECT: \(error.localizedDescription)")
+                    self.testInjectAlertText = "❌ LỖI INJECT:\n\(error.localizedDescription)\n\n👉 Vui lòng xem chi tiết trong khung 'NHẬT KÝ KIỂM TRA TRUY CẬP THỰC TẾ' bên dưới!"
                     self.showTestInjectAlert = true
                 }
             }
@@ -218,10 +224,10 @@ struct RemotePairingSheetView: View {
                     .font(.system(size: 14))
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(isEnglish ? "LIVE BONJOUR & BROADCAST LOGS" : "NHáº¬T KÃ PHÃT TÃN HIá»†U GHÃ‰P ÄÃ”I (REALTIME)")
+                    Text(isEnglish ? "LIVE BONJOUR & BROADCAST LOGS" : "NHẬT KÝ PHÁT TÍN HIỆU GHÉP ĐÔI (REALTIME)")
                         .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
                         .foregroundColor(AppTheme.neonLime)
-                    Text(isEnglish ? "Verifies mDNS broadcast, port binding, and handshake" : "Chi tiáº¿t socket, cá»•ng káº¿t ná»‘i, phÃ¡t mDNS vÃ  báº¯t tay há»‡ thá»‘ng")
+                    Text(isEnglish ? "Verifies mDNS broadcast, port binding, and handshake" : "Chi tiết socket, cổng kết nối, phát mDNS và bắt tay hệ thống")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundColor(.white.opacity(0.6))
                 }
@@ -245,7 +251,7 @@ struct RemotePairingSheetView: View {
             // Terminal View
             VStack(alignment: .leading, spacing: 4) {
                 if pairing.logs.isEmpty {
-                    Text(isEnglish ? "No broadcast logs yet. Tap Start to begin broadcasting." : "ChÆ°a cÃ³ log phÃ¡t sÃ³ng. Dá»‹ch vá»¥ Ä‘ang sáºµn sÃ ng.")
+                    Text(isEnglish ? "No broadcast logs yet. Tap Start to begin broadcasting." : "Chưa có log phát sóng. Dịch vụ đang sẵn sàng.")
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundColor(.white.opacity(0.5))
                         .padding(.vertical, 14)
@@ -283,7 +289,7 @@ struct RemotePairingSheetView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "doc.on.doc")
                             .font(.system(size: 9.5))
-                        Text(isEnglish ? "Copy Logs" : "Sao chÃ©p")
+                        Text(isEnglish ? "Copy Logs" : "Sao chép")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(.white.opacity(0.75))
@@ -301,7 +307,7 @@ struct RemotePairingSheetView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 9.5))
-                        Text(isEnglish ? "Export log.txt" : "Xuáº¥t log.txt")
+                        Text(isEnglish ? "Export log.txt" : "Xuất log.txt")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(AppTheme.neonLime)
@@ -315,8 +321,8 @@ struct RemotePairingSheetView: View {
                 Spacer()
 
                 Text(pairing.isWiFiConnected
-                    ? "ðŸ“¶ Wi-Fi: \(RemotePairingAdvertiser.getWiFiAddress() ?? "OK")"
-                    : "âš ï¸ KHÃ”NG CÃ“ WI-FI (4G)")
+                    ? "📶 Wi-Fi: \(RemotePairingAdvertiser.getWiFiAddress() ?? "OK")"
+                    : "⚠️ KHÔNG CÓ WI-FI (4G)")
                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                     .foregroundColor(pairing.isWiFiConnected ? AppTheme.neonCyan : AppTheme.neonAmber)
             }
@@ -330,7 +336,7 @@ struct RemotePairingSheetView: View {
         )
     }
 
-    // MARK: - Diagnostic Console Card (Log thá»±c táº¿ kiá»ƒm tra Pairing & Documents)
+    // MARK: - Diagnostic Console Card (Log thực tế kiểm tra Pairing & Documents)
     private var diagnosticConsoleCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
@@ -339,10 +345,10 @@ struct RemotePairingSheetView: View {
                     .font(.system(size: 14))
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(isEnglish ? "FILE & DOCUMENTS ACCESS LOGS" : "NHáº¬T KÃ KIá»‚M TRA TRUY Cáº¬P THá»°C Táº¾")
+                    Text(isEnglish ? "FILE & DOCUMENTS ACCESS LOGS" : "NHẬT KÝ KIỂM TRA TRUY CẬP THỰC TẾ")
                         .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
                         .foregroundColor(AppTheme.neonCyan)
-                    Text(isEnglish ? "Verifies pairing record & Free Fire container access" : "XÃ¡c thá»±c file pairing vÃ  quyá»n truy cáº­p Documents cá»§a game")
+                    Text(isEnglish ? "Verifies pairing record & Free Fire container access" : "Xác thực file pairing và quyền truy cập Documents của game")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundColor(.white.opacity(0.6))
                 }
@@ -356,7 +362,7 @@ struct RemotePairingSheetView: View {
                         Image(systemName: isRunningProbe ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
                             .rotationEffect(isRunningProbe ? .degrees(360) : .zero)
                             .animation(isRunningProbe ? Animation.linear(duration: 1).repeatForever(autoreverses: false) : .default, value: isRunningProbe)
-                        Text(isEnglish ? "Re-test" : "QuÃ©t láº¡i")
+                        Text(isEnglish ? "Re-test" : "Quét lại")
                     }
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundColor(AppTheme.neonCyan)
@@ -376,7 +382,7 @@ struct RemotePairingSheetView: View {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: AppTheme.neonCyan))
                             .scaleEffect(0.7)
-                        Text(isEnglish ? "Running diagnostics probe..." : "Äang cháº¡y kiá»ƒm tra truy cáº­p...")
+                        Text(isEnglish ? "Running diagnostics probe..." : "Đang chạy kiểm tra truy cập...")
                             .font(.system(size: 10.5, design: .monospaced))
                             .foregroundColor(.white.opacity(0.6))
                     }
@@ -406,7 +412,7 @@ struct RemotePairingSheetView: View {
                     .strokeBorder(AppTheme.neonCyan.opacity(0.25), lineWidth: 1)
             )
 
-            // Footer bar: Sao chÃ©p nháº­t kÃ½ & Giáº£i thÃ­ch káº¿t quáº£
+            // Footer bar: Sao chép nhật ký & Giải thích kết quả
             HStack {
                 Button {
                     UIPasteboard.general.string = diagnosticLogs.joined(separator: "\n")
@@ -415,7 +421,7 @@ struct RemotePairingSheetView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "doc.on.doc")
                             .font(.system(size: 9.5))
-                        Text(isEnglish ? "Copy Logs" : "Sao chÃ©p")
+                        Text(isEnglish ? "Copy Logs" : "Sao chép")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(.white.opacity(0.75))
@@ -433,7 +439,7 @@ struct RemotePairingSheetView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 9.5))
-                        Text(isEnglish ? "Export log.txt" : "Xuáº¥t log.txt")
+                        Text(isEnglish ? "Export log.txt" : "Xuất log.txt")
                             .font(.system(size: 10, weight: .bold))
                     }
                     .foregroundColor(AppTheme.neonCyan)
@@ -446,11 +452,11 @@ struct RemotePairingSheetView: View {
 
                 Spacer()
 
-                Text(diagnosticLogs.contains(where: { $0.contains("100% ACCESS") || $0.contains("ÄÃƒ GHI & Äá»ŒC THÃ€NH CÃ”NG") })
-                    ? (isEnglish ? "âœ… DOCUMENTS ACCESS: VERIFIED" : "âœ… QUYá»€N TRUY Cáº¬P DOCUMENTS: OK")
-                    : (isEnglish ? "âš ï¸ PENDING GAME LAUNCH" : "âš ï¸ Cáº¦N Má»ž GAME 1 Láº¦N"))
+                Text(diagnosticLogs.contains(where: { $0.contains("100% ACCESS") || $0.contains("ĐÃ GHI & ĐỌC THÀNH CÔNG") })
+                    ? (isEnglish ? "✅ DOCUMENTS ACCESS: VERIFIED" : "✅ QUYỀN TRUY CẬP DOCUMENTS: OK")
+                    : (isEnglish ? "⚠️ PENDING GAME LAUNCH" : "⚠️ CẦN MỞ GAME 1 LẦN"))
                     .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
-                    .foregroundColor(diagnosticLogs.contains(where: { $0.contains("100% ACCESS") || $0.contains("ÄÃƒ GHI & Äá»ŒC THÃ€NH CÃ”NG") }) ? AppTheme.neonLime : AppTheme.neonAmber)
+                    .foregroundColor(diagnosticLogs.contains(where: { $0.contains("100% ACCESS") || $0.contains("ĐÃ GHI & ĐỌC THÀNH CÔNG") }) ? AppTheme.neonLime : AppTheme.neonAmber)
             }
         }
         .padding(12)
@@ -463,15 +469,15 @@ struct RemotePairingSheetView: View {
     }
 
     private func colorForLogLine(_ line: String) -> Color {
-        if line.contains("âœ…") || line.contains("100% ACCESS") || line.contains("THÃ€NH CÃ”NG") {
+        if line.contains("✅") || line.contains("100% ACCESS") || line.contains("THÀNH CÔNG") {
             return AppTheme.neonLime
-        } else if line.contains("âŒ") || line.contains("Lá»—i") || line.contains("FAILED") {
+        } else if line.contains("❌") || line.contains("Lỗi") || line.contains("FAILED") {
             return AppTheme.neonRed
-        } else if line.contains("âš ï¸") || line.contains("CHÆ¯A CÃ“") || line.contains("ÄANG Táº®T") {
+        } else if line.contains("⚠️") || line.contains("CHƯA CÓ") || line.contains("ĐANG TẮT") {
             return AppTheme.neonAmber
-        } else if line.contains("ðŸŽ®") || line.contains("ðŸš€") || line.contains("ðŸ") {
+        } else if line.contains("🎮") || line.contains("🚀") || line.contains("🏁") {
             return AppTheme.neonCyan
-        } else if line.contains("ðŸ“‚") || line.contains("ðŸ“") || line.contains("ðŸ“„") {
+        } else if line.contains("📂") || line.contains("📁") || line.contains("📄") {
             return Color(red: 0.6, green: 0.85, blue: 1.0)
         } else {
             return Color.white.opacity(0.85)
@@ -492,11 +498,11 @@ struct RemotePairingSheetView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isEnglish ? "PAIRING ACTIVE (READY)" : "GHÃ‰P ÄÃ”I THÃ€NH CÃ”NG (ÄÃƒ Sáº´N SÃ€NG)")
+                    Text(isEnglish ? "PAIRING ACTIVE (READY)" : "GHÉP ĐÔI THÀNH CÔNG (ĐÃ SẴN SÀNG)")
                         .font(.system(size: 13, weight: .heavy, design: .monospaced))
                         .foregroundColor(AppTheme.neonLime)
 
-                    Text(isEnglish ? "Valid Pairing Record found on device" : "ÄÃ£ cÃ³ File Pairing há»£p lá»‡ trÃªn mÃ¡y")
+                    Text(isEnglish ? "Valid Pairing Record found on device" : "Đã có File Pairing hợp lệ trên máy")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -505,7 +511,7 @@ struct RemotePairingSheetView: View {
 
             Text(isEnglish
                 ? "Pairing record verified on-device! You DO NOT need to pair in Settings Developer Mode. Simply turn ON LocalDevVPN, open Free Fire, and apply mods directly!"
-                : "ÄÃ£ cÃ³ File Pairing há»£p lá»‡ trÃªn mÃ¡y! Báº¡n KHÃ”NG Cáº¦N pháº£i vÃ o CÃ i Ä‘áº·t Cháº¿ Ä‘á»™ NhÃ  phÃ¡t triá»ƒn Ä‘á»ƒ ghÃ©p Ä‘Ã´i ná»¯a. Chá»‰ cáº§n: Báº­t LocalDevVPN -> Má»Ÿ game Free Fire -> Báº¥m Náº¡p Mod lÃ  hoÃ n táº¥t 100%!")
+                : "Đã có File Pairing hợp lệ trên máy! Bạn KHÔNG CẦN phải vào Cài đặt Chế độ Nhà phát triển để ghép đôi nữa. Chỉ cần: Bật LocalDevVPN -> Mở game Free Fire -> Bấm Nạp Mod là hoàn tất 100%!")
                 .font(.system(size: 11.5, weight: .regular))
                 .foregroundColor(.white.opacity(0.85))
                 .lineSpacing(2.5)
@@ -514,7 +520,7 @@ struct RemotePairingSheetView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundColor(AppTheme.neonLime)
                     .font(.system(size: 11))
-                Text(isEnglish ? "Pairing active. Turn on LocalDevVPN and open game!" : "GhÃ©p Ä‘Ã´i sáºµn sÃ ng. HÃ£y Báº­t LocalDevVPN vÃ  má»Ÿ game náº¡p mod ngay!")
+                Text(isEnglish ? "Pairing active. Turn on LocalDevVPN and open game!" : "Ghép đôi sẵn sàng. Hãy Bật LocalDevVPN và mở game nạp mod ngay!")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(AppTheme.neonLime)
             }
@@ -540,12 +546,12 @@ struct RemotePairingSheetView: View {
                         .scaleEffect(isPulsing ? 1.2 : 0.8)
                         .animation(Animation.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: isPulsing)
 
-                    Text(isEnglish ? "iOS 27 PAIRING CONDUIT" : "GHÃ‰P ÄÃ”I iOS 27")
+                    Text(isEnglish ? "iOS 27 PAIRING CONDUIT" : "GHÉP ĐÔI iOS 27")
                         .font(.system(size: 11, weight: .heavy, design: .monospaced))
                         .foregroundColor(AppTheme.neonCyan)
                 }
 
-                Text(isEnglish ? "Developer Mode Wireless Pairing" : "GhÃ©p Ä‘Ã´i Cháº¿ Ä‘á»™ NhÃ  phÃ¡t triá»ƒn")
+                Text(isEnglish ? "Developer Mode Wireless Pairing" : "Ghép đôi Chế độ Nhà phát triển")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(.white)
             }
@@ -757,7 +763,7 @@ struct RemotePairingSheetView: View {
                 Image(systemName: "wifi.slash")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(AppTheme.neonAmber)
-                Text(isEnglish ? "NO WI-FI CONNECTION DETECTED" : "CHÆ¯A Káº¾T Ná»I WI-FI")
+                Text(isEnglish ? "NO WI-FI CONNECTION DETECTED" : "CHƯA KẾT NỐI WI-FI")
                     .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
                     .foregroundColor(AppTheme.neonAmber)
                 Spacer()
@@ -765,7 +771,7 @@ struct RemotePairingSheetView: View {
 
             Text(isEnglish
                 ? "Bonjour scanning requires Wi-Fi. You can connect to Wi-Fi to pair in iPhone Settings, or import a pairing record (.plist) from your computer."
-                : "QuÃ©t Bonjour Ä‘Ã²i há»i Wi-Fi. HÃ£y káº¿t ná»‘i Wi-Fi Ä‘á»ƒ ghÃ©p Ä‘Ã´i trong CÃ i Ä‘áº·t iPhone, hoáº·c báº¥m 'Nháº­p file pairing (.plist)' á»Ÿ trÃªn.")
+                : "Quét Bonjour đòi hỏi Wi-Fi. Hãy kết nối Wi-Fi để ghép đôi trong Cài đặt iPhone, hoặc bấm 'Nhập file pairing (.plist)' ở trên.")
                 .font(.system(size: 11.5, weight: .regular))
                 .foregroundColor(.white.opacity(0.85))
                 .lineSpacing(2)
@@ -785,7 +791,7 @@ struct RemotePairingSheetView: View {
             HStack(spacing: 6) {
                 Image(systemName: "key.fill")
                     .foregroundColor(AppTheme.neonAmber)
-                Text(isEnglish ? "VERIFICATION PIN" : "MÃƒ PIN XÃC THá»°C GHÃ‰P ÄÃ”I")
+                Text(isEnglish ? "VERIFICATION PIN" : "MÃ PIN XÁC THỰC GHÉP ĐÔI")
                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                     .foregroundColor(AppTheme.neonAmber)
                 Spacer()
@@ -807,7 +813,7 @@ struct RemotePairingSheetView: View {
             }
             .padding(.vertical, 4)
 
-            Text(isEnglish ? "Enter this PIN on device if prompted in Settings" : "Nháº­p mÃ£ PIN nÃ y trÃªn mÃ¡y náº¿u má»¥c GhÃ©p Ä‘Ã´i yÃªu cáº§u xÃ¡c nháº­n.")
+            Text(isEnglish ? "Enter this PIN on device if prompted in Settings" : "Nhập mã PIN này trên máy nếu mục Ghép đôi yêu cầu xác nhận.")
                 .font(.system(size: 11, weight: .regular))
                 .foregroundColor(.white.opacity(0.65))
                 .multilineTextAlignment(.center)
@@ -828,8 +834,8 @@ struct RemotePairingSheetView: View {
                 Image(systemName: "list.number")
                     .foregroundColor(AppTheme.neonCyan)
                 Text(pairing.hasExistingPairing
-                    ? (isEnglish ? "HOW TO APPLY MOD (3 STEPS)" : "CÃCH Náº P MOD (3 BÆ¯á»šC)")
-                    : (isEnglish ? "SETUP INSTRUCTIONS" : "HÆ¯á»šNG DáºªN THIáº¾T Láº¬P"))
+                    ? (isEnglish ? "HOW TO APPLY MOD (3 STEPS)" : "CÁCH NẠP MOD (3 BƯỚC)")
+                    : (isEnglish ? "SETUP INSTRUCTIONS" : "HƯỚNG DẪN THIẾT LẬP"))
                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                     .foregroundColor(AppTheme.neonCyan)
                 Spacer()
@@ -838,44 +844,44 @@ struct RemotePairingSheetView: View {
             if pairing.hasExistingPairing {
                 stepRow(
                     number: 1,
-                    title: isEnglish ? "Install & Open Apple Books" : "CÃ i & Má»Ÿ á»¨ng Dá»¥ng SÃ¡ch (Apple Books)",
-                    desc: isEnglish ? "AirTraffic sync requires Books app active" : "CÃ i á»©ng dá»¥ng SÃ¡ch tá»« App Store vÃ  má»Ÿ 1 láº§n Ä‘á»ƒ kÃ­ch hoáº¡t AirTraffic"
+                    title: isEnglish ? "Install & Open Apple Books" : "Cài & Mở Ứng Dụng Sách (Apple Books)",
+                    desc: isEnglish ? "AirTraffic sync requires Books app active" : "Cài ứng dụng Sách từ App Store và mở 1 lần để kích hoạt AirTraffic"
                 )
 
                 stepRow(
                     number: 2,
-                    title: isEnglish ? "Turn ON LocalDevVPN" : "Báº­t LocalDevVPN",
-                    desc: isEnglish ? "Activate the 10.7.0.1 tunnel interface" : "Báº­t á»©ng dá»¥ng LocalDevVPN Ä‘á»ƒ má»Ÿ tunnel 10.7.0.1 / 10.7.1.1"
+                    title: isEnglish ? "Turn ON LocalDevVPN" : "Bật LocalDevVPN",
+                    desc: isEnglish ? "Activate the 10.7.0.1 tunnel interface" : "Bật ứng dụng LocalDevVPN để mở tunnel 10.7.0.1 / 10.7.1.1"
                 )
 
                 stepRow(
                     number: 3,
-                    title: isEnglish ? "Launch Free Fire Game" : "Má»Ÿ Game Free Fire",
-                    desc: isEnglish ? "Open game so the container is active" : "Má»Ÿ game lÃªn Ä‘á»ƒ container á»©ng dá»¥ng sáºµn sÃ ng nháº­n tá»‡p mod"
+                    title: isEnglish ? "Launch Free Fire Game" : "Mở Game Free Fire",
+                    desc: isEnglish ? "Open game so the container is active" : "Mở game lên để container ứng dụng sẵn sàng nhận tệp mod"
                 )
 
                 stepRow(
                     number: 4,
-                    title: isEnglish ? "Tap Apply Mod / Anti-Ban" : "Báº¥m Náº¡p Mod / Anti-Ban",
-                    desc: isEnglish ? "System conduit writes patches instantly" : "Cáº§u ná»‘i há»‡ thá»‘ng sáº½ ghi patch vÃ  Ã¡p dá»¥ng cheat thÃ nh cÃ´ng!"
+                    title: isEnglish ? "Tap Apply Mod" : "Bấm Nạp Mod",
+                    desc: isEnglish ? "System conduit writes patches instantly" : "Cầu nối hệ thống sẽ ghi patch và áp dụng cheat thành công!"
                 )
             } else {
                 stepRow(
                     number: 1,
-                    title: isEnglish ? "Open iOS Developer Mode" : "Má»Ÿ CÃ i Äáº·t > Cháº¿ Ä‘á»™ NhÃ  phÃ¡t triá»ƒn",
-                    desc: isEnglish ? "Go to Settings -> Privacy & Security -> Developer Mode -> Other Devices" : "VÃ o CÃ i Ä‘áº·t -> Quyá»n riÃªng tÆ° & Báº£o máº­t -> Cháº¿ Ä‘á»™ nhÃ  phÃ¡t triá»ƒn -> CÃ¡c thiáº¿t bá»‹ khÃ¡c"
+                    title: isEnglish ? "Open iOS Developer Mode" : "Mở Cài Đặt > Chế độ Nhà phát triển",
+                    desc: isEnglish ? "Go to Settings -> Privacy & Security -> Developer Mode -> Other Devices" : "Vào Cài đặt -> Quyền riêng tư & Bảo mật -> Chế độ nhà phát triển -> Các thiết bị khác"
                 )
 
                 stepRow(
                     number: 2,
-                    title: isEnglish ? "Tap 'Pair with PROXY VIP VN'" : "Nháº¥n 'GhÃ©p Ä‘Ã´i vá»›i PROXY VIP VN'",
-                    desc: isEnglish ? "Confirm prompt and enter your device passcode" : "Báº¥m GhÃ©p Ä‘Ã´i vÃ  nháº­p máº­t mÃ£ iPhone Ä‘á»ƒ lÆ°u ghÃ©p Ä‘Ã´i há»‡ thá»‘ng"
+                    title: isEnglish ? "Tap 'Pair with PROXY VIP VN'" : "Nhấn 'Ghép đôi với PROXY VIP VN'",
+                    desc: isEnglish ? "Confirm prompt and enter your device passcode" : "Bấm Ghép đôi và nhập mật mã iPhone để lưu ghép đôi hệ thống"
                 )
 
                 stepRow(
                     number: 3,
-                    title: isEnglish ? "Or Import .plist File" : "Hoáº·c Nháº­p File .plist",
-                    desc: isEnglish ? "Import pairing record file (.plist) from computer" : "Hoáº·c báº¥m nÃºt 'Nháº­p File Pairing (.plist)' náº¿u báº¡n Ä‘Ã£ cÃ³ file ghÃ©p Ä‘Ã´i"
+                    title: isEnglish ? "Or Import .plist File" : "Hoặc Nhập File .plist",
+                    desc: isEnglish ? "Import pairing record file (.plist) from computer" : "Hoặc bấm nút 'Nhập File Pairing (.plist)' nếu bạn đã có file ghép đôi"
                 )
             }
         }
@@ -892,11 +898,11 @@ struct RemotePairingSheetView: View {
     private var techDetailsCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(isEnglish ? "CONDUIT DIAGNOSTICS" : "THÃ”NG Sá» Cáº¦U Ná»I")
+                Text(isEnglish ? "CONDUIT DIAGNOSTICS" : "THÔNG SỐ CẦU NỐI")
                     .font(.system(size: 10, weight: .heavy, design: .monospaced))
                     .foregroundColor(.white.opacity(0.5))
                 Spacer()
-                Text(pairing.hasExistingPairing ? "FILE PAIRING: Tá»’N Táº I" : "FILE PAIRING: CHÆ¯A CÃ“")
+                Text(pairing.hasExistingPairing ? "FILE PAIRING: TỒN TẠI" : "FILE PAIRING: CHƯA CÓ")
                     .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                     .foregroundColor(pairing.hasExistingPairing ? AppTheme.neonLime : AppTheme.neonAmber)
             }
@@ -921,17 +927,22 @@ struct RemotePairingSheetView: View {
     private var bottomActionBar: some View {
         VStack(spacing: 8) {
             if pairing.hasExistingPairing {
-                // NÃºt: Káº¿t ná»‘i VPN & VÃ o game
+                // Nút: Kết nối VPN & Vào game
                 Button {
                     Task {
-                        _ = await vpnManager.connect()
+                        let result = await vpnManager.connect()
+                        if result.success {
+                            presentationMode.wrappedValue.dismiss()
+                        } else {
+                            vpnAlertMessage = result.message
+                            showVPNAlert = true
+                        }
                     }
-                    presentationMode.wrappedValue.dismiss()
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "bolt.fill")
                             .font(.system(size: 14, weight: .bold))
-                        Text(isEnglish ? "ENABLE VPN & ENTER GAME" : "Báº¬T LOCALDEVVPN & VÃ€O GAME")
+                        Text(vpnManager.isConnecting ? (isEnglish ? "CHECKING VPN..." : "ĐANG KIỂM TRA VPN...") : (isEnglish ? "CHECK VPN & CONTINUE" : "KIỂM TRA VPN & TIẾP TỤC"))
                             .font(.system(size: 13, weight: .heavy, design: .monospaced))
                     }
                     .foregroundColor(AppTheme.neonLime)
@@ -953,7 +964,7 @@ struct RemotePairingSheetView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "doc.badge.arrow.up")
-                        Text(isEnglish ? "Import .plist" : "Nháº­p .plist")
+                        Text(isEnglish ? "Import .plist" : "Nhập .plist")
                     }
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundColor(AppTheme.neonCyan)
@@ -971,7 +982,7 @@ struct RemotePairingSheetView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "square.and.arrow.up")
-                        Text(isEnglish ? "Export log.txt" : "Xuáº¥t log.txt")
+                        Text(isEnglish ? "Export log.txt" : "Xuất log.txt")
                     }
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundColor(AppTheme.neonLime)
@@ -987,7 +998,7 @@ struct RemotePairingSheetView: View {
                     pairing.stopAdvertising()
                     presentationMode.wrappedValue.dismiss()
                 } label: {
-                    Text(isEnglish ? "Close" : "ÄÃ³ng")
+                    Text(isEnglish ? "Close" : "Đóng")
                         .font(.system(size: 11.5, weight: .bold))
                         .foregroundColor(.white.opacity(0.7))
                         .frame(maxWidth: .infinity)
