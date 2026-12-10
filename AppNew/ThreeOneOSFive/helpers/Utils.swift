@@ -145,6 +145,20 @@ class AppLog: ObservableObject {
         flush()
         return Self.logFileURL
     }
+
+    func exportPatchDiagnosticURL() -> URL {
+        flush()
+        let source = (try? String(contentsOf: Self.logFileURL, encoding: .utf8)) ?? ""
+        let tags = ["[PATCH]", "[PATCH ERROR]", "[AIRLIFT]", "[DIAGNOSTIC]"]
+        let relevant = source.components(separatedBy: .newlines).filter { line in
+            tags.contains { line.contains($0) }
+        }
+        let header = "ZUBI AIM patch diagnostic · iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))\n"
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("ZUBI_AIM_patch_diagnostic.txt")
+        try? (header + relevant.suffix(600).joined(separator: "\n") + "\n")
+            .write(to: destination, atomically: true, encoding: .utf8)
+        return destination
+    }
 }
 
 func log(_ msg: String) {

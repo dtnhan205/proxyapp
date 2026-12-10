@@ -84,7 +84,7 @@ struct SettingsView: View {
             RemotePairingSheetView()
         }
         .sheet(isPresented: $showShareLogSheet) {
-            ShareSheet(activityItems: [AppLog.shared.exportLogURL()])
+            ShareSheet(activityItems: [AppLog.shared.exportPatchDiagnosticURL()])
         }
     }
 
@@ -243,7 +243,6 @@ struct SettingsView: View {
                 }
             }
 
-            /*
             // Nút Xuất file log.txt để chia sẻ hoặc gửi phân tích
             Button {
                 AppLog.shared.flush()
@@ -253,7 +252,7 @@ struct SettingsView: View {
                     Image(systemName: "square.and.arrow.up.circle.fill")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(AppTheme.neonLime)
-                    Text("Xuất file log.txt (Gửi phân tích)")
+                    Text("Xuất nhật ký chẩn đoán")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
                     Spacer()
@@ -270,7 +269,6 @@ struct SettingsView: View {
                 )
             }
             .buttonStyle(.plain)
-            */
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

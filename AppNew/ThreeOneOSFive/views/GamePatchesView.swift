@@ -34,9 +34,21 @@ struct GamePatchesView: View {
     @AppStorage("patch.remoteToLocalMap") private var remoteToLocalMapRaw = "{}"
     @AppStorage("patch.remotePatchNames") private var remotePatchNamesRaw = "{}"
     @AppStorage("patch.activeProjectStates") private var activeProjectStatesRaw = "{}"
+    @AppStorage("patch.unverifiedProjectIDs") private var unverifiedProjectIDsRaw = ""
+    @AppStorage("patch.stateVerificationVersion") private var stateVerificationVersion = 0
 
     private var activeProjectStates: [String: Bool] {
         (try? JSONDecoder().decode([String: Bool].self, from: Data(activeProjectStatesRaw.utf8))) ?? [:]
+    }
+
+    private var unverifiedProjectIDs: Set<String> {
+        Set(unverifiedProjectIDsRaw.split(separator: ",").map(String.init))
+    }
+
+    private func saveProjectVerification(id: UUID, unverified: Bool) {
+        var ids = unverifiedProjectIDs
+        if unverified { ids.insert(id.uuidString) } else { ids.remove(id.uuidString) }
+        unverifiedProjectIDsRaw = ids.sorted().joined(separator: ",")
     }
 
     private func saveProjectState(id: UUID, isOn: Bool) {
@@ -362,6 +374,11 @@ struct GamePatchesView: View {
                 Text(displayName(for: item))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
+                if unverifiedProjectIDs.contains(item.id.uuidString) {
+                    Text("Đã gửi · chưa xác minh trong game")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.neonAmber)
+                }
                 NeonShimmerBar(count: item.project?.rules.count ?? 1, tint: rowColor)
                     .padding(.top, 2)
             }
@@ -509,6 +526,12 @@ struct GamePatchesView: View {
     /// mà không cần giải mã trước tất cả các file patch.
     private func loadProjectStates() async {
         let saved = activeProjectStates
+        if stateVerificationVersion == 0 {
+            var ids = unverifiedProjectIDs
+            for (id, isOn) in saved where isOn { ids.insert(id) }
+            unverifiedProjectIDsRaw = ids.sorted().joined(separator: ",")
+            stateVerificationVersion = 1
+        }
         var result: [UUID: Bool] = [:]
         for item in items {
             result[item.id] = saved[item.id.uuidString] ?? false
@@ -539,6 +562,7 @@ struct GamePatchesView: View {
             return
         }
 
+        let previousState = projectStates[item.id] ?? false
         togglingProjectID = item.id
         Task.detached(priority: .userInitiated) {
             defer {
@@ -630,22 +654,22 @@ struct GamePatchesView: View {
                 AppLog.shared.append("[PATCH ERROR] ❌ Lỗi ngoại lệ: \(error.localizedDescription)")
             }
 
-            // Re-read actual on-device state rather than assume success
-            let actualState = toggleableRules.allSatisfy { DevicePatchService.currentRuleState(for: $0) == true }
-            AppLog.shared.append("[PATCH] 📊 Trạng thái sau patch: actualState=\(actualState), expected=\(isOn)")
-
-            if actualState && isOn {
-                DevicePatchService.stopContinuousAntibanLoop()
-            } else if !isOn {
-                DevicePatchService.cleanAntibanAndTelemetry(targetBundleID: game.bundleID)
-                DevicePatchService.startContinuousAntibanLoop(targetBundleID: game.bundleID)
+            let readbacks = failure == nil ? toggleableRules.map { DevicePatchService.verifiedRuleState(for: $0) } : []
+            let verified = !readbacks.isEmpty && readbacks.allSatisfy { $0 == isOn }
+            let mismatch = readbacks.contains { $0 != nil && $0 != isOn }
+            if failure == nil && mismatch {
+                failure = .message("File game đọc lại không khớp với patch vừa gửi. Hãy xuất nhật ký chẩn đoán.")
             }
+            let unverified = failure == nil && !verified
+            AppLog.shared.append("[PATCH] 📊 Đọc lại file: \(readbacks.map { $0.map { String(describing: $0) } ?? "không đọc được" }.joined(separator: ", ")); yêu cầu=\(isOn); xác minh=\(verified)")
 
             let capturedFailure = failure
             await MainActor.run {
                 togglingProjectID = nil
-                projectStates[item.id] = actualState
-                saveProjectState(id: item.id, isOn: actualState)
+                let displayedState = capturedFailure == nil ? isOn : previousState
+                projectStates[item.id] = displayedState
+                saveProjectState(id: item.id, isOn: displayedState)
+                if capturedFailure == nil { saveProjectVerification(id: item.id, unverified: unverified) }
                 if let capturedFailure {
                     if PatchLogConfig.isEnabled {
                         showPatchLog = true
@@ -655,7 +679,13 @@ struct GamePatchesView: View {
                         messageKey: capturedFailure.localizationKey,
                         messageArgument: capturedFailure.localizationArgument
                     )
-                } else if actualState == isOn {
+                } else if unverified {
+                    let os = ProcessInfo.processInfo.operatingSystemVersion
+                    let warning = os.majorVersion >= 27 && os.minorVersion >= 2
+                        ? "Đã gửi patch; iOS 27.2+ có thể chặn ghi file. Hãy thử trong game và xuất nhật ký nếu chưa có tác dụng."
+                        : "Đã gửi patch nhưng chưa đọc lại được file game. Hãy thử trong game và xuất nhật ký nếu chưa có tác dụng."
+                    toast = ToastMessage(text: warning)
+                } else {
                     let name = displayName(for: item)
                     let key = isOn ? "patch.toggle_on_success" : "patch.toggle_off_success"
                     toast = ToastMessage(text: language.text(key, name))
