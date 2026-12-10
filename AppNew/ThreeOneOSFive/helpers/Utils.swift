@@ -149,7 +149,7 @@ class AppLog: ObservableObject {
     func exportPatchDiagnosticURL() -> URL {
         flush()
         let source = (try? String(contentsOf: Self.logFileURL, encoding: .utf8)) ?? ""
-        let tags = ["[PATCH]", "[PATCH ERROR]", "[AIRLIFT]", "[DIAGNOSTIC]"]
+        let tags = ["[PATCH]", "[PATCH ERROR]", "[AIRLIFT]", "[DIAGNOSTIC]", "[PAIRING]", "[VPN]", "[CONTAINER]", "[DOCUMENTS]", "[PROBE]"]
         let relevant = source.components(separatedBy: .newlines).filter { line in
             tags.contains { line.contains($0) }
         }

@@ -443,7 +443,13 @@ enum LocalDevVPNBridge {
                         }
                         let rc = al_exploit_write_dir(pairingPath, probeStaging.path, docsPath, cb, nil, &outError)
                         if rc == 0 {
-                            logEntry("PROBE", "TRUY CẬP DOCUMENTS QUA AIRLIFT/DEVELOPER MODE: ✅ ĐÃ GHI THÀNH CÔNG (100% ACCESS)", icon: "🎉")
+                            if let errPtr = outError { al_string_free(errPtr) }
+                            if let readback = try? Data(contentsOf: URL(fileURLWithPath: probePath)), readback == testPayload {
+                                try? FileManager.default.removeItem(atPath: probePath)
+                                logEntry("PROBE", "Airlift: đã gửi và đọc lại file thử nghiệm thành công.", icon: "✅")
+                            } else {
+                                logEntry("PROBE", "Airlift đã nhận lệnh ghi; sandbox không cho đọc lại file nên chưa xác minh dữ liệu trên game.", icon: "⚠️")
+                            }
                         } else {
                             let msg = outError != nil ? String(cString: outError!) : "rc=\(rc)"
                             if let errPtr = outError { al_string_free(errPtr) }
