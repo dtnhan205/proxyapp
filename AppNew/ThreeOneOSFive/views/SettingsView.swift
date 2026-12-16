@@ -526,7 +526,7 @@ struct SettingsView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(AppTheme.neonCyan)
                 NeonReadout(
-                    text: language == .english ? "APPEARANCE & EFFECTS" : (language == .chineseSimplified ? "外观与特效" : "GIAO DIỆN & HIỆU ỨNG"),
+                    text: language == .english ? "APPEARANCE & EFFECTS" : (language == .simplifiedChinese ? "外观与特效" : "GIAO DIỆN & HIỆU ỨNG"),
                     tint: AppTheme.neonCyan
                 )
                 Spacer()
@@ -537,7 +537,7 @@ struct SettingsView: View {
 
             // 1. Mức hiệu ứng: Máy yếu / Trung bình / Máy mạnh
             VStack(alignment: .leading, spacing: 8) {
-                Text(language == .english ? "Performance & Effects" : (language == .chineseSimplified ? "性能与特效等级" : "Mức hiệu ứng thiết bị"))
+                Text(language == .english ? "Performance & Effects" : (language == .simplifiedChinese ? "性能与特效等级" : "Mức hiệu ứng thiết bị"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
@@ -576,7 +576,7 @@ struct SettingsView: View {
             // 2. Thanh tăng / giảm cường độ hiệu ứng
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(language == .english ? "Effect Intensity" : (language == .chineseSimplified ? "特效强度" : "Cường độ hiệu ứng"))
+                    Text(language == .english ? "Effect Intensity" : (language == .simplifiedChinese ? "特效强度" : "Cường độ hiệu ứng"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -610,7 +610,7 @@ struct SettingsView: View {
 
             // 3. Tùy chỉnh nền app
             VStack(alignment: .leading, spacing: 8) {
-                Text(language == .english ? "App Background" : (language == .chineseSimplified ? "应用背景" : "Tùy chỉnh nền App"))
+                Text(language == .english ? "App Background" : (language == .simplifiedChinese ? "应用背景" : "Tùy chỉnh nền App"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
@@ -649,7 +649,7 @@ struct SettingsView: View {
             // Tùy chọn phụ theo từng loại nền
             if appearance.wallpaperMode == .liveAnimated {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(language == .english ? "Live Wallpaper Style" : (language == .chineseSimplified ? "动态壁纸样式" : "Kiểu hình nền động"))
+                    Text(language == .english ? "Live Wallpaper Style" : (language == .simplifiedChinese ? "动态壁纸样式" : "Kiểu hình nền động"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
 
@@ -678,7 +678,7 @@ struct SettingsView: View {
                     }
 
                     if appearance.effectPreset == .low {
-                        Text(language == .english ? "Live animation is paused in Low performance mode." : (language == .chineseSimplified ? "低配模式下动态壁纸已暂停以节省性能。" : "Chế độ Máy yếu đang tạm tắt chuyển động để tối ưu pin & FPS."))
+                        Text(language == .english ? "Live animation is paused in Low performance mode." : (language == .simplifiedChinese ? "低配模式下动态壁纸已暂停以节省性能。" : "Chế độ Máy yếu đang tạm tắt chuyển động để tối ưu pin & FPS."))
                             .font(.caption2)
                             .foregroundStyle(AppTheme.neonAmber)
                     }
@@ -690,7 +690,7 @@ struct SettingsView: View {
                             PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "photo.badge.plus")
-                                    Text(language == .english ? "Choose Photo" : (language == .chineseSimplified ? "选择照片" : "Chọn ảnh từ máy"))
+                                    Text(language == .english ? "Choose Photo" : (language == .simplifiedChinese ? "选择照片" : "Chọn ảnh từ máy"))
                                 }
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.black)
@@ -719,7 +719,7 @@ struct SettingsView: View {
                     }
 
                     HStack {
-                        Text(language == .english ? "Background Dim" : (language == .chineseSimplified ? "背景暗度" : "Độ tối làm nổi chữ"))
+                        Text(language == .english ? "Background Dim" : (language == .simplifiedChinese ? "背景暗度" : "Độ tối làm nổi chữ"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Spacer()

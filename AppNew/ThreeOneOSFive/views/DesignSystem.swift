@@ -21,13 +21,13 @@ enum EffectPreset: String, CaseIterable, Identifiable {
     func title(for language: AppLanguage) -> String {
         switch (self, language) {
         case (.low, .english): return "Low"
-        case (.low, .chineseSimplified): return "低配"
+        case (.low, .simplifiedChinese): return "低配"
         case (.low, _): return "Máy yếu"
         case (.medium, .english): return "Medium"
-        case (.medium, .chineseSimplified): return "中配"
+        case (.medium, .simplifiedChinese): return "中配"
         case (.medium, _): return "Trung bình"
         case (.high, .english): return "High"
-        case (.high, .chineseSimplified): return "高配"
+        case (.high, .simplifiedChinese): return "高配"
         case (.high, _): return "Máy mạnh"
         }
     }
@@ -52,16 +52,16 @@ enum WallpaperMode: String, CaseIterable, Identifiable {
     func title(for language: AppLanguage) -> String {
         switch (self, language) {
         case (.cyberGrid, .english): return "AI Grid"
-        case (.cyberGrid, .chineseSimplified): return "AI网格"
+        case (.cyberGrid, .simplifiedChinese): return "AI网格"
         case (.cyberGrid, _): return "Nền AI"
         case (.liveAnimated, .english): return "Live"
-        case (.liveAnimated, .chineseSimplified): return "动态"
+        case (.liveAnimated, .simplifiedChinese): return "动态"
         case (.liveAnimated, _): return "Động"
         case (.customImage, .english): return "Photo"
-        case (.customImage, .chineseSimplified): return "相册"
+        case (.customImage, .simplifiedChinese): return "相册"
         case (.customImage, _): return "Ảnh máy"
         case (.assetImage, .english): return "Classic"
-        case (.assetImage, .chineseSimplified): return "经典"
+        case (.assetImage, .simplifiedChinese): return "经典"
         case (.assetImage, _): return "Mặc định"
         }
     }
@@ -86,13 +86,13 @@ enum LiveWallpaperStyle: String, CaseIterable, Identifiable {
     func title(for language: AppLanguage) -> String {
         switch (self, language) {
         case (.neuralPulse, .english): return "Neural AI"
-        case (.neuralPulse, .chineseSimplified): return "神经脉冲"
+        case (.neuralPulse, .simplifiedChinese): return "神经脉冲"
         case (.neuralPulse, _): return "Mạch AI"
         case (.matrixRain, .english): return "Matrix"
-        case (.matrixRain, .chineseSimplified): return "矩阵雨"
+        case (.matrixRain, .simplifiedChinese): return "矩阵雨"
         case (.matrixRain, _): return "Ma trận"
         case (.oceanWave, .english): return "Ocean"
-        case (.oceanWave, .chineseSimplified): return "海浪"
+        case (.oceanWave, .simplifiedChinese): return "海浪"
         case (.oceanWave, _): return "Sóng biển"
         }
     }
