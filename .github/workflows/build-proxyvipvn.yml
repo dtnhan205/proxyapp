@@ -30,16 +30,13 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      # Cache DerivedData của Xcode để giảm thời gian build từ ~5 phút
-      # (cold) xuống ~1-2 phút (warm). Key dựa trên hash của:
-      #   - .xcodeproj/project.pbxproj (build settings thay đổi → re-cache)
-      #   - toàn bộ source files (Swift/ObjC/C/Headers/Info.plist)
-      # Cache lưu trong ~/Library/Developer/Xcode/DerivedData.
+      # Cache DerivedData của Xcode (trùng khớp với -derivedDataPath build/DerivedData)
+      # để giảm thời gian build từ ~5 phút (cold) xuống ~1 phút (warm).
       - name: Cache DerivedData
         uses: actions/cache@v4
         with:
           path: |
-            ~/Library/Developer/Xcode/DerivedData
+            build/DerivedData
             ~/Library/Caches/com.apple.dt.Xcode
           key: ${{ runner.os }}-deriveddata-${{ hashFiles('AppNew/ThreeOneOSFive.xcodeproj/project.pbxproj', 'AppNew/ThreeOneOSFive/**/*.swift', 'AppNew/ThreeOneOSFive/**/*.m', 'AppNew/ThreeOneOSFive/**/*.c', 'AppNew/ThreeOneOSFive/**/*.h', 'AppNew/ThreeOneOSFive/Info.plist') }}
           restore-keys: |
@@ -109,6 +106,10 @@ jobs:
             -archivePath build/ProxyVipVn.xcarchive \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -derivedDataPath build/DerivedData \
+            SWIFT_COMPILATION_MODE=singlefile \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            SWIFT_EMIT_LOC_STRINGS=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \

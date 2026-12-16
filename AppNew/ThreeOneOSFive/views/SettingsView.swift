@@ -519,6 +519,14 @@ struct SettingsView: View {
         showPairingSheet = true
     }
 
+    private func localized(en: String, vi: String, zh: String) -> String {
+        switch language {
+        case .english: return en
+        case .simplifiedChinese: return zh
+        case .vietnamese: return vi
+        }
+    }
+
     private var appearanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
@@ -526,7 +534,7 @@ struct SettingsView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(AppTheme.neonCyan)
                 NeonReadout(
-                    text: language == .english ? "APPEARANCE & EFFECTS" : (language == .simplifiedChinese ? "外观与特效" : "GIAO DIỆN & HIỆU ỨNG"),
+                    text: localized(en: "APPEARANCE & EFFECTS", vi: "GIAO DIỆN & HIỆU ỨNG", zh: "外观与特效"),
                     tint: AppTheme.neonCyan
                 )
                 Spacer()
@@ -535,206 +543,219 @@ struct SettingsView: View {
                     .foregroundStyle(AppTheme.neonIce)
             }
 
-            // 1. Mức hiệu ứng: Máy yếu / Trung bình / Máy mạnh
+            effectPresetSection
+            effectIntensitySection
+            divider
+            wallpaperModeSection
+            wallpaperSubOptionsSection
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .techCard(glow: AppTheme.neonCyan, opacity: 0.14)
+    }
+
+    private var effectPresetSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(localized(en: "Performance & Effects", vi: "Mức hiệu ứng thiết bị", zh: "性能与特效等级"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                ForEach(EffectPreset.allCases) { preset in
+                    let isActive = appearance.effectPreset == preset
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            appearance.applyPreset(preset)
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: preset.iconName)
+                                .font(.system(size: 13, weight: .bold))
+                            Text(preset.title(for: language))
+                                .font(.caption2.weight(.bold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(isActive ? .black : Color.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            isActive ? AppTheme.neonCyan : AppTheme.neonCyan.opacity(0.10),
+                            in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
+                        )
+                        .overlay(
+                            CutCornerRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(AppTheme.neonCyan.opacity(isActive ? 0.95 : 0.32), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var effectIntensitySection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(localized(en: "Effect Intensity", vi: "Cường độ hiệu ứng", zh: "特效强度"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("\(Int(appearance.effectIntensity * 100))%")
+                    .font(.caption.weight(.bold).monospaced())
+                    .foregroundStyle(AppTheme.neonCyan)
+            }
+            HStack(spacing: 10) {
+                Button {
+                    appearance.effectIntensity = max(0.0, appearance.effectIntensity - 0.1)
+                } label: {
+                    Image(systemName: "minus.circle.fill")
+                        .foregroundStyle(AppTheme.neonCyan)
+                }
+                .buttonStyle(.plain)
+
+                Slider(value: $appearance.effectIntensity, in: 0.0...1.0, step: 0.05)
+                    .tint(AppTheme.neonCyan)
+
+                Button {
+                    appearance.effectIntensity = min(1.0, appearance.effectIntensity + 0.1)
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundStyle(AppTheme.neonCyan)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var wallpaperModeSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(localized(en: "App Background", vi: "Tùy chỉnh nền App", zh: "应用背景"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 6) {
+                ForEach(WallpaperMode.allCases) { mode in
+                    let isActive = appearance.wallpaperMode == mode
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            appearance.wallpaperMode = mode
+                        }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: mode.iconName)
+                                .font(.system(size: 13, weight: .bold))
+                            Text(mode.title(for: language))
+                                .font(.caption2.weight(.bold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(isActive ? .black : Color.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            isActive ? AppTheme.neonIce : AppTheme.neonCyan.opacity(0.08),
+                            in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
+                        )
+                        .overlay(
+                            CutCornerRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(AppTheme.neonCyan.opacity(isActive ? 0.9 : 0.28), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var wallpaperSubOptionsSection: some View {
+        if appearance.wallpaperMode == .liveAnimated {
             VStack(alignment: .leading, spacing: 8) {
-                Text(language == .english ? "Performance & Effects" : (language == .simplifiedChinese ? "性能与特效等级" : "Mức hiệu ứng thiết bị"))
+                Text(localized(en: "Live Wallpaper Style", vi: "Kiểu hình nền động", zh: "动态壁纸样式"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 HStack(spacing: 8) {
-                    ForEach(EffectPreset.allCases) { preset in
-                        let isActive = appearance.effectPreset == preset
+                    ForEach(LiveWallpaperStyle.allCases) { style in
+                        let isActive = appearance.liveWallpaperStyle == style
                         Button {
-                            withAnimation(.easeOut(duration: 0.18)) {
-                                appearance.applyPreset(preset)
-                            }
+                            appearance.liveWallpaperStyle = style
                         } label: {
-                            VStack(spacing: 4) {
-                                Image(systemName: preset.iconName)
-                                    .font(.system(size: 13, weight: .bold))
-                                Text(preset.title(for: language))
-                                    .font(.caption2.weight(.bold))
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(isActive ? .black : Color.primary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(
-                                isActive ? AppTheme.neonCyan : AppTheme.neonCyan.opacity(0.10),
-                                in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
-                            )
-                            .overlay(
-                                CutCornerRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(AppTheme.neonCyan.opacity(isActive ? 0.95 : 0.32), lineWidth: 1)
-                            )
+                            Text(style.title(for: language))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(isActive ? .black : AppTheme.neonIce)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 7)
+                                .background(
+                                    isActive ? AppTheme.neonCyan : AppTheme.neonCyan.opacity(0.10),
+                                    in: CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                                )
+                                .overlay(
+                                    CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(AppTheme.neonCyan.opacity(0.35), lineWidth: 1)
+                                )
                         }
                         .buttonStyle(.plain)
                     }
                 }
-            }
 
-            // 2. Thanh tăng / giảm cường độ hiệu ứng
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(language == .english ? "Effect Intensity" : (language == .simplifiedChinese ? "特效强度" : "Cường độ hiệu ứng"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(Int(appearance.effectIntensity * 100))%")
-                        .font(.caption.weight(.bold).monospaced())
-                        .foregroundStyle(AppTheme.neonCyan)
-                }
-                HStack(spacing: 10) {
-                    Button {
-                        appearance.effectIntensity = max(0.0, appearance.effectIntensity - 0.1)
-                    } label: {
-                        Image(systemName: "minus.circle.fill")
-                            .foregroundStyle(AppTheme.neonCyan)
-                    }
-                    .buttonStyle(.plain)
-
-                    Slider(value: $appearance.effectIntensity, in: 0.0...1.0, step: 0.05)
-                        .tint(AppTheme.neonCyan)
-
-                    Button {
-                        appearance.effectIntensity = min(1.0, appearance.effectIntensity + 0.1)
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(AppTheme.neonCyan)
-                    }
-                    .buttonStyle(.plain)
+                if appearance.effectPreset == .low {
+                    Text(localized(
+                        en: "Live animation is paused in Low performance mode.",
+                        vi: "Chế độ Máy yếu đang tạm tắt chuyển động để tối ưu pin & FPS.",
+                        zh: "低配模式下动态壁纸已暂停以节省性能。"
+                    ))
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.neonAmber)
                 }
             }
-
-            divider
-
-            // 3. Tùy chỉnh nền app
-            VStack(alignment: .leading, spacing: 8) {
-                Text(language == .english ? "App Background" : (language == .simplifiedChinese ? "应用背景" : "Tùy chỉnh nền App"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-
-                HStack(spacing: 6) {
-                    ForEach(WallpaperMode.allCases) { mode in
-                        let isActive = appearance.wallpaperMode == mode
-                        Button {
-                            withAnimation(.easeOut(duration: 0.18)) {
-                                appearance.wallpaperMode = mode
-                            }
-                        } label: {
-                            VStack(spacing: 4) {
-                                Image(systemName: mode.iconName)
-                                    .font(.system(size: 13, weight: .bold))
-                                Text(mode.title(for: language))
-                                    .font(.caption2.weight(.bold))
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(isActive ? .black : Color.primary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(
-                                isActive ? AppTheme.neonIce : AppTheme.neonCyan.opacity(0.08),
-                                in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
-                            )
-                            .overlay(
-                                CutCornerRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(AppTheme.neonCyan.opacity(isActive ? 0.9 : 0.28), lineWidth: 1)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            // Tùy chọn phụ theo từng loại nền
-            if appearance.wallpaperMode == .liveAnimated {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(language == .english ? "Live Wallpaper Style" : (language == .simplifiedChinese ? "动态壁纸样式" : "Kiểu hình nền động"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-
+        } else if appearance.wallpaperMode == .customImage || appearance.wallpaperMode == .assetImage {
+            VStack(alignment: .leading, spacing: 10) {
+                if appearance.wallpaperMode == .customImage {
                     HStack(spacing: 8) {
-                        ForEach(LiveWallpaperStyle.allCases) { style in
-                            let isActive = appearance.liveWallpaperStyle == style
+                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "photo.badge.plus")
+                                Text(localized(en: "Choose Photo", vi: "Chọn ảnh từ máy", zh: "选择照片"))
+                            }
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(AppTheme.neonCyan, in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
+                        }
+
+                        if appearance.customImage != nil {
                             Button {
-                                appearance.liveWallpaperStyle = style
+                                appearance.clearCustomImage()
                             } label: {
-                                Text(style.title(for: language))
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(isActive ? .black : AppTheme.neonIce)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 7)
-                                    .background(
-                                        isActive ? AppTheme.neonCyan : AppTheme.neonCyan.opacity(0.10),
-                                        in: CutCornerRectangle(cornerRadius: 8, style: .continuous)
-                                    )
+                                Image(systemName: "trash.fill")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(AppTheme.neonRed)
+                                    .padding(10)
+                                    .background(AppTheme.neonRed.opacity(0.12), in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
                                     .overlay(
-                                        CutCornerRectangle(cornerRadius: 8, style: .continuous)
-                                            .strokeBorder(AppTheme.neonCyan.opacity(0.35), lineWidth: 1)
+                                        CutCornerRectangle(cornerRadius: 9, style: .continuous)
+                                            .strokeBorder(AppTheme.neonRed.opacity(0.4), lineWidth: 1)
                                     )
                             }
                             .buttonStyle(.plain)
                         }
                     }
-
-                    if appearance.effectPreset == .low {
-                        Text(language == .english ? "Live animation is paused in Low performance mode." : (language == .simplifiedChinese ? "低配模式下动态壁纸已暂停以节省性能。" : "Chế độ Máy yếu đang tạm tắt chuyển động để tối ưu pin & FPS."))
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.neonAmber)
-                    }
                 }
-            } else if appearance.wallpaperMode == .customImage || appearance.wallpaperMode == .assetImage {
-                VStack(alignment: .leading, spacing: 10) {
-                    if appearance.wallpaperMode == .customImage {
-                        HStack(spacing: 8) {
-                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "photo.badge.plus")
-                                    Text(language == .english ? "Choose Photo" : (language == .simplifiedChinese ? "选择照片" : "Chọn ảnh từ máy"))
-                                }
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.black)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 9)
-                                .background(AppTheme.neonCyan, in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
-                            }
 
-                            if appearance.customImage != nil {
-                                Button {
-                                    appearance.clearCustomImage()
-                                } label: {
-                                    Image(systemName: "trash.fill")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(AppTheme.neonRed)
-                                        .padding(10)
-                                        .background(AppTheme.neonRed.opacity(0.12), in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
-                                        .overlay(
-                                            CutCornerRectangle(cornerRadius: 9, style: .continuous)
-                                                .strokeBorder(AppTheme.neonRed.opacity(0.4), lineWidth: 1)
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-
-                    HStack {
-                        Text(language == .english ? "Background Dim" : (language == .simplifiedChinese ? "背景暗度" : "Độ tối làm nổi chữ"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("\(Int(appearance.backgroundDim * 100))%")
-                            .font(.caption.weight(.bold).monospaced())
-                            .foregroundStyle(AppTheme.neonCyan)
-                    }
-                    Slider(value: $appearance.backgroundDim, in: 0.0...0.85, step: 0.05)
-                        .tint(AppTheme.neonCyan)
+                HStack {
+                    Text(localized(en: "Background Dim", vi: "Độ tối làm nổi chữ", zh: "背景暗度"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(Int(appearance.backgroundDim * 100))%")
+                        .font(.caption.weight(.bold).monospaced())
+                        .foregroundStyle(AppTheme.neonCyan)
                 }
+                Slider(value: $appearance.backgroundDim, in: 0.0...0.85, step: 0.05)
+                    .tint(AppTheme.neonCyan)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .techCard(glow: AppTheme.neonCyan, opacity: 0.14)
     }
 
     private var languageCard: some View {

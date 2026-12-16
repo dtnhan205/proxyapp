@@ -15,7 +15,7 @@ Build integration:
 """
 import os
 import sys
-import secrets
+import hashlib
 from pathlib import Path
 
 # Brand strings theo từng ngôn ngữ. Thêm/sửa ở đây khi muốn đổi tên hiển thị.
@@ -60,10 +60,12 @@ def fmt_string_array(items):
     return ",\n            ".join(items)
 
 
-def generate_key_for_locale(locale: str, total_bytes: int) -> bytes:
-    """Mỗi locale một key riêng. Key length = min(32, total_bytes)."""
+def generate_key_for_entry(locale: str, name: str, value: str) -> bytes:
+    """Sinh XOR key ổn định theo nội dung để không phá incremental cache mỗi lần CI chạy."""
+    total_bytes = len(value.encode("utf-8"))
     key_len = max(8, min(32, total_bytes))
-    return secrets.token_bytes(key_len)
+    digest = hashlib.sha256(f"proxyipa-ob56:{locale}:{name}:{value}".encode("utf-8")).digest()
+    return digest[:key_len]
 
 
 def make_locale_block(locale: str, strings: dict) -> str:
@@ -72,7 +74,7 @@ def make_locale_block(locale: str, strings: dict) -> str:
     """
     tuple_items = []
     for name, value in strings.items():
-        key = generate_key_for_locale(locale, len(value.encode("utf-8")))
+        key = generate_key_for_entry(locale, name, value)
         ct = encode(value, key)
         key_pretty = fmt_bytes(key)
         ct_pretty = fmt_bytes(ct)
@@ -208,6 +210,9 @@ def main():
         return
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    if out_path.exists() and out_path.read_text(encoding="utf-8") == content:
+        print(f"[gen_branding] unchanged {out_path} ({len(content)} bytes)")
+        return
     out_path.write_text(content, encoding="utf-8")
     print(f"[gen_branding] wrote {out_path} ({len(content)} bytes)")
 
