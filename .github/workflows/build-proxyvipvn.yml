@@ -86,9 +86,6 @@ jobs:
       - name: Check Vietnamese text encoding
         run: python3 tools/check_app_text.py
 
-      - name: Test LocalDevVPN detection
-        run: python3 tools/test_localdevvpn_detection.py
-
       # Build archive (universal iOS, không sign — sẽ sign ở bước sau nếu cần).
       # Scheme shared nằm trong AppNew/ThreeOneOSFive.xcodeproj/xcshareddata/xcschemes/.
       # PRODUCT_NAME = "ProxyVipVn" trong pbxproj → .app bundle ra tên ProxyVipVn.app

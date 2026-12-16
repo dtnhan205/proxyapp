@@ -3,9 +3,9 @@ import Foundation
 enum ExploitSupportPolicy {
     static let verifiedIOS16Range = "16.0–16.7.x"
     static let verifiedIOS17Range = "17.0–17.7.x (BlobSwap)"
-    static let verifiedIOS18Range = "18.0–18.7.10 (BlobSwap / LocalDevVPN)"
+    static let verifiedIOS18Range = "18.0–18.7.x (BlobSwap)"
     static let verifiedIOS26Range = "26.0–26.x (BlobSwap)"
-    static let verifiedIOS27Range = "27.0–27.x (BlobSwap / LocalDevVPN)"
+    static let verifiedIOS27Range = "27.0–27.x (BlobSwap)"
 
     static let verifiedIOS18Builds: [(version: String, build: String)] = [
         ("18.7.2", "22H110"),
@@ -69,7 +69,7 @@ enum ExploitSupportPolicy {
             return true
         }
 
-        // iOS 17.0 – 27.x: Hỗ trợ qua BlobSwap (siriactionsd) và/hoặc LocalDevVPN
+        // iOS 17.0 – 27.x: Hỗ trợ qua BlobSwap (siriactionsd)
         if major >= 17 && major <= 27 {
             return true
         }
