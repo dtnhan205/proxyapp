@@ -2,10 +2,10 @@ import Foundation
 
 enum ExploitSupportPolicy {
     static let verifiedIOS16Range = "16.0–16.7.x"
-    static let verifiedIOS17Range = "17.0–17.7.x"
-    static let verifiedIOS18Range = "18.0–18.7.10 (Pair / LocalDevVPN)"
-    static let verifiedIOS26Range = "26.0–26.6.1"
-    static let verifiedIOS27Range = "27.0–27.x (LocalDevVPN)"
+    static let verifiedIOS17Range = "17.0–17.7.x (BlobSwap)"
+    static let verifiedIOS18Range = "18.0–18.7.10 (BlobSwap / LocalDevVPN)"
+    static let verifiedIOS26Range = "26.0–26.x (BlobSwap)"
+    static let verifiedIOS27Range = "27.0–27.x (BlobSwap / LocalDevVPN)"
 
     static let verifiedIOS18Builds: [(version: String, build: String)] = [
         ("18.7.2", "22H110"),
@@ -69,20 +69,8 @@ enum ExploitSupportPolicy {
             return true
         }
 
-        // iOS 18.7.2 - 18.7.10: Hỗ trợ qua cơ chế airlift (Pairing / LocalDevVPN Bridge)
-        if major == 18 {
-            if minor == 7 && patch >= 2 && patch <= 10 {
-                return true
-            }
-        }
-
-        if major == 26 {
-            guard minor >= 0, patch >= 0 else { return false }
-            return minor < 6 || (minor == 6 && patch <= 1)
-        }
-
-        // iOS 27: Hỗ trợ thông qua LocalDevVPN tunnel hoặc các bản build đã kiểm thử
-        if major == 27 {
+        // iOS 17.0 – 27.x: Hỗ trợ qua BlobSwap (siriactionsd) và/hoặc LocalDevVPN
+        if major >= 17 && major <= 27 {
             return true
         }
 

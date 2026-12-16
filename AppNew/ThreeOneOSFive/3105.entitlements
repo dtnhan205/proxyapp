@@ -17,5 +17,8 @@
     <array>
         <string>applinks:serveripa.proxyvip.click</string>
     </array>
+    <!-- Siri entitlement required for BlobSwap (siriactionsd XPC on iOS 17–27.x) -->
+    <key>com.apple.developer.siri</key>
+    <true/>
 </dict>
 </plist>

@@ -1,18 +1,223 @@
 import SwiftUI
+import UIKit
 
-// MARK: - AppNew theme tokens (kept from original AppNew DesignSystem)
-// Existing AppTheme members used across CleanerView, FileBrowserView, etc.
-// MUST stay because 8+ views depend on them.
-enum AppTheme {
-    static let accent = Color(
-        uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 1.00, green: 0.64, blue: 0.42, alpha: 1.00)
-                : UIColor(red: 0.85, green: 0.42, blue: 0.20, alpha: 1.00)
+// MARK: - Appearance & Performance Settings
+
+enum EffectPreset: String, CaseIterable, Identifiable {
+    case low
+    case medium
+    case high
+
+    var id: String { rawValue }
+
+    var defaultIntensity: Double {
+        switch self {
+        case .low: return 0.20
+        case .medium: return 0.65
+        case .high: return 1.00
         }
-    )
-    static let pageBackground = Color(uiColor: .systemBackground)
-    static let consoleBackground = Color(uiColor: .secondarySystemBackground)
+    }
+
+    func title(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.low, .english): return "Low"
+        case (.low, .chineseSimplified): return "低配"
+        case (.low, _): return "Máy yếu"
+        case (.medium, .english): return "Medium"
+        case (.medium, .chineseSimplified): return "中配"
+        case (.medium, _): return "Trung bình"
+        case (.high, .english): return "High"
+        case (.high, .chineseSimplified): return "高配"
+        case (.high, _): return "Máy mạnh"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .low: return "tortoise.fill"
+        case .medium: return "gauge.with.dots.needle.50percent"
+        case .high: return "bolt.fill"
+        }
+    }
+}
+
+enum WallpaperMode: String, CaseIterable, Identifiable {
+    case cyberGrid
+    case liveAnimated
+    case customImage
+    case assetImage
+
+    var id: String { rawValue }
+
+    func title(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.cyberGrid, .english): return "AI Grid"
+        case (.cyberGrid, .chineseSimplified): return "AI网格"
+        case (.cyberGrid, _): return "Nền AI"
+        case (.liveAnimated, .english): return "Live"
+        case (.liveAnimated, .chineseSimplified): return "动态"
+        case (.liveAnimated, _): return "Động"
+        case (.customImage, .english): return "Photo"
+        case (.customImage, .chineseSimplified): return "相册"
+        case (.customImage, _): return "Ảnh máy"
+        case (.assetImage, .english): return "Classic"
+        case (.assetImage, .chineseSimplified): return "经典"
+        case (.assetImage, _): return "Mặc định"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .cyberGrid: return "cpu"
+        case .liveAnimated: return "sparkles"
+        case .customImage: return "photo.on.rectangle"
+        case .assetImage: return "photo.fill"
+        }
+    }
+}
+
+enum LiveWallpaperStyle: String, CaseIterable, Identifiable {
+    case neuralPulse
+    case matrixRain
+    case oceanWave
+
+    var id: String { rawValue }
+
+    func title(for language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.neuralPulse, .english): return "Neural AI"
+        case (.neuralPulse, .chineseSimplified): return "神经脉冲"
+        case (.neuralPulse, _): return "Mạch AI"
+        case (.matrixRain, .english): return "Matrix"
+        case (.matrixRain, .chineseSimplified): return "矩阵雨"
+        case (.matrixRain, _): return "Ma trận"
+        case (.oceanWave, .english): return "Ocean"
+        case (.oceanWave, .chineseSimplified): return "海浪"
+        case (.oceanWave, _): return "Sóng biển"
+        }
+    }
+}
+
+@MainActor
+final class AppAppearanceSettings: ObservableObject {
+    static let shared = AppAppearanceSettings()
+
+    private enum Keys {
+        static let effectPreset = "appearance.effectPreset"
+        static let effectIntensity = "appearance.effectIntensity"
+        static let wallpaperMode = "appearance.wallpaperMode"
+        static let liveStyle = "appearance.liveWallpaperStyle"
+        static let backgroundDim = "appearance.backgroundDim"
+    }
+
+    @Published var effectPreset: EffectPreset {
+        didSet { UserDefaults.standard.set(effectPreset.rawValue, forKey: Keys.effectPreset) }
+    }
+
+    @Published var effectIntensity: Double {
+        didSet { UserDefaults.standard.set(effectIntensity, forKey: Keys.effectIntensity) }
+    }
+
+    @Published var wallpaperMode: WallpaperMode {
+        didSet { UserDefaults.standard.set(wallpaperMode.rawValue, forKey: Keys.wallpaperMode) }
+    }
+
+    @Published var liveWallpaperStyle: LiveWallpaperStyle {
+        didSet { UserDefaults.standard.set(liveWallpaperStyle.rawValue, forKey: Keys.liveStyle) }
+    }
+
+    @Published var backgroundDim: Double {
+        didSet { UserDefaults.standard.set(backgroundDim, forKey: Keys.backgroundDim) }
+    }
+
+    @Published var customImage: UIImage?
+
+    private var customWallpaperURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("custom_app_wallpaper.jpg")
+    }
+
+    private init() {
+        let defaults = UserDefaults.standard
+        let preset = EffectPreset(rawValue: defaults.string(forKey: Keys.effectPreset) ?? "") ?? .high
+        self.effectPreset = preset
+        if defaults.object(forKey: Keys.effectIntensity) != nil {
+            self.effectIntensity = defaults.double(forKey: Keys.effectIntensity)
+        } else {
+            self.effectIntensity = preset.defaultIntensity
+        }
+        self.wallpaperMode = WallpaperMode(rawValue: defaults.string(forKey: Keys.wallpaperMode) ?? "") ?? .cyberGrid
+        self.liveWallpaperStyle = LiveWallpaperStyle(rawValue: defaults.string(forKey: Keys.liveStyle) ?? "") ?? .neuralPulse
+        if defaults.object(forKey: Keys.backgroundDim) != nil {
+            self.backgroundDim = defaults.double(forKey: Keys.backgroundDim)
+        } else {
+            self.backgroundDim = 0.35
+        }
+        self.customImage = Self.loadImage(from: customWallpaperURL)
+    }
+
+    func applyPreset(_ preset: EffectPreset) {
+        effectPreset = preset
+        effectIntensity = preset.defaultIntensity
+    }
+
+    func setCustomImageData(_ data: Data) {
+        guard let image = UIImage(data: data),
+              let jpeg = image.jpegData(compressionQuality: 0.88) else { return }
+        try? jpeg.write(to: customWallpaperURL, options: .atomic)
+        customImage = image
+        wallpaperMode = .customImage
+    }
+
+    func clearCustomImage() {
+        try? FileManager.default.removeItem(at: customWallpaperURL)
+        customImage = nil
+        if wallpaperMode == .customImage {
+            wallpaperMode = .cyberGrid
+        }
+    }
+
+    private static func loadImage(from url: URL) -> UIImage? {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: data)
+    }
+
+    var effectiveGlow: Double {
+        switch effectPreset {
+        case .low: return 0.0
+        case .medium: return min(1.0, effectIntensity * 0.75)
+        case .high: return effectIntensity
+        }
+    }
+
+    var allowsAnimations: Bool {
+        effectPreset != .low && effectIntensity > 0.08
+    }
+
+    var allowsScanlines: Bool {
+        effectPreset == .high && effectIntensity >= 0.55
+    }
+
+    var liveFrameInterval: TimeInterval {
+        switch effectPreset {
+        case .low: return 1.0
+        case .medium: return 1.0 / 24.0
+        case .high: return 1.0 / 60.0
+        }
+    }
+
+    var densityScale: Double {
+        let base: Double = effectPreset == .low ? 0.35 : (effectPreset == .medium ? 0.65 : 1.0)
+        return max(0.25, base * max(0.3, effectIntensity))
+    }
+}
+
+// Shared light ocean blue / cyber AI hacker theme. Legacy token names keep feature views compatible.
+enum AppTheme {
+    static let accent = Color(red: 0.22, green: 0.74, blue: 0.97) // Light ocean blue (#38BDF8)
+    static let pageBackground = Color(red: 0.012, green: 0.043, blue: 0.090) // Deep cyber navy (#030B17)
+    static let consoleBackground = Color(red: 0.027, green: 0.078, blue: 0.149) // (#071426)
     static let pageInset: CGFloat = 16
     static let rowIconSize: CGFloat = 17
     static let rowIconFrame: CGFloat = 28
@@ -22,191 +227,271 @@ enum AppTheme {
     static let appIconSize: CGFloat = 32
     static let emptyIconSize: CGFloat = 30
     static let selectionIconSize: CGFloat = 18
+    static let neonCyan = accent
+    static let neonIce = Color(red: 0.73, green: 0.90, blue: 0.99) // Glacial sky blue (#BAE6FD)
+    static let neonMagenta = Color(red: 0.40, green: 0.91, blue: 0.98) // Electric aqua AI glow (#67E8F9)
+    static let neonLime = Color(red: 0.20, green: 0.83, blue: 0.60) // Terminal online green (#34D399)
+    static let neonAmber = Color(red: 0.98, green: 0.75, blue: 0.14)
+    static let neonViolet = Color(red: 0.01, green: 0.52, blue: 0.78) // Deep ocean blue (#0284C7)
+    static let neonRed = Color(red: 0.97, green: 0.44, blue: 0.44)
+    static let techBackgroundTop = Color(red: 0.035, green: 0.106, blue: 0.200) // (#091B33)
+    static let techBackgroundMid = pageBackground
+    static let techBackgroundBottom = Color(red: 0.008, green: 0.024, blue: 0.051) // (#02060D)
+    static let techGlow = accent
+    static let techCardFill = Color(red: 0.031, green: 0.086, blue: 0.161).opacity(0.92) // (#081629)
+    static let techCardStroke = accent.opacity(0.38)
+    static let rowPalette: [Color] = [neonCyan, neonIce, neonMagenta, neonViolet]
+    static func rowColor(_ index: Int) -> Color { rowPalette[abs(index % rowPalette.count)] }
 }
 
-// MARK: - Cyberpunk Neon Palette (from root ThreeOneOSFive)
-// Bổ sung các thành phần cyberpunk mà GamesHomeView / GamePatchesView /
-// SupportStatusToast / KeyCountdownFooter cần (TechBackground, PulsingDot,
-// NeonReadout, PatchIconCatalog, NeonShimmerBar, ToastMessage,…).
-extension AppTheme {
-    /// Primary accent: electric cyan, the dominant neon of the cyberpunk palette.
-    static let neonCyan = Color(red: 0.00, green: 0.95, blue: 1.00)
-    /// Slightly cooler cyan used for backlights and borders.
-    static let neonIce = Color(red: 0.55, green: 1.00, blue: 1.00)
-    /// Hot magenta accent for highlights, errors and active toggles.
-    static let neonMagenta = Color(red: 1.00, green: 0.10, blue: 0.65)
-    /// Acid lime accent for "success" or "running" indicators.
-    static let neonLime = Color(red: 0.65, green: 1.00, blue: 0.20)
-    /// Warm neon amber, used as legacy accent on the few places we still highlight non-toggle rows.
-    static let neonAmber = Color(red: 1.00, green: 0.78, blue: 0.20)
-    /// Deep violet used as a tertiary accent (rare).
-    static let neonViolet = Color(red: 0.55, green: 0.30, blue: 1.00)
-    /// Bright neon red for errors, warnings and destructive actions.
-    static let neonRed = Color(red: 1.00, green: 0.25, blue: 0.25)
+/// Straight cut corners shared by fills, clipping and inset borders.
+struct CutCornerRectangle: InsettableShape {
+    var cornerRadius: CGFloat
+    var insetAmount: CGFloat = 0
 
-    // MARK: - Cyberpunk backdrop gradient (Home / per-game menu screens)
-    static let techBackgroundTop = Color(red: 0.03, green: 0.06, blue: 0.12)
-    static let techBackgroundMid = Color(red: 0.01, green: 0.02, blue: 0.06)
-    static let techBackgroundBottom = Color(red: 0.00, green: 0.00, blue: 0.03)
+    init(cornerRadius: CGFloat = 12, style: RoundedCornerStyle = .continuous) {
+        self.cornerRadius = cornerRadius
+    }
 
-    /// Glow that sits behind cards to make them feel like floating holograms.
-    static let techGlow = neonCyan
-    /// Card fill — a translucent slate-blue, slightly cooler than the background.
-    static let techCardFill = Color.white.opacity(0.04)
-    /// Card border — a dim neon line that lights up on focus.
-    static let techCardStroke = neonCyan.opacity(0.35)
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard r.width > 0, r.height > 0 else { return Path() }
+        let c = min(max(0, cornerRadius - insetAmount * 0.585786), min(r.width, r.height) / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + c, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY + c))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + c, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
+        p.closeSubpath()
+        return p
+    }
 
-    /// Per-row accent cycled across list items so each toggle has its own neon color.
-    static let rowPalette: [Color] = [
-        neonAmber,
-        neonMagenta,
-        neonCyan,
-        neonViolet,
-        neonLime,
-    ]
-
-    static func rowColor(_ index: Int) -> Color {
-        rowPalette[index % rowPalette.count]
+    func inset(by amount: CGFloat) -> CutCornerRectangle {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
     }
 }
 
-// MARK: - Cyberpunk Backdrop (Performance Optimized)
-
-/// Cyberpunk tech-style background: layered gradients + dot matrix + soft
-/// radial glow. Designed for low overhead — no always-running animations.
-///
-/// Performance notes:
-/// - Removed the previously-pulsing radial glow (10s `repeatForever`). Even at
-///   slow speeds, recomputing `blendMode(.screen)` opacity every frame cost
-///   ~1–2 ms per draw on older devices. The glow is now a static gradient.
-/// - The dot matrix is a single `Canvas` snapshot — it does not re-draw each
-///   frame.
-/// - Reduce-motion users see the same static variant.
 struct TechBackground: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var glowPhase: Double = 0
+    @ObservedObject private var appearance = AppAppearanceSettings.shared
 
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [
-                    AppTheme.techBackgroundTop,
-                    AppTheme.techBackgroundMid,
-                    AppTheme.techBackgroundBottom,
-                ],
-                startPoint: .top,
-                endPoint: .bottom
+                colors: [AppTheme.techBackgroundTop, AppTheme.pageBackground, AppTheme.techBackgroundBottom],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
 
-            TechDotMatrixCanvas()
-                .opacity(0.85)
-                .mask(
+            switch appearance.wallpaperMode {
+            case .cyberGrid:
+                cyberGridLayer
+            case .liveAnimated:
+                liveAnimatedLayer
+            case .customImage:
+                if let customImage = appearance.customImage {
+                    imageLayer(Image(uiImage: customImage))
+                } else {
+                    cyberGridLayer
+                }
+            case .assetImage:
+                imageLayer(Image("Background"))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func imageLayer(_ image: Image) -> some View {
+        GeometryReader { geo in
+            ZStack {
+                image
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                Color.black.opacity(appearance.backgroundDim)
+                if appearance.effectiveGlow > 0.1 {
                     RadialGradient(
-                        colors: [.white, .white, .clear],
-                        center: .center,
-                        startRadius: 80,
-                        endRadius: 480
+                        colors: [AppTheme.accent.opacity(0.14 * appearance.effectiveGlow), .clear],
+                        center: .topTrailing,
+                        startRadius: 0,
+                        endRadius: 420
                     )
-                )
-
-            // Static radial glow — was pulsing every frame (10s `repeatForever`),
-            // which combined with `blendMode(.screen)` cost noticeable GPU time.
-            RadialGradient(
-                colors: [
-                    AppTheme.neonCyan.opacity(0.18),
-                    AppTheme.neonMagenta.opacity(0.05),
-                    .clear,
-                ],
-                center: .top,
-                startRadius: 0,
-                endRadius: 520
-            )
-            .blendMode(.screen)
-
-            TechScanlineOverlay()
-                .fill(Color.white.opacity(0.02))
+                }
+            }
         }
         .ignoresSafeArea()
-        // No `.onAppear` animation — kept the @State for source compatibility
-        // but the body no longer reads `glowPhase`, so the runtime does not
-        // schedule any animation drivers.
-    }
-}
-
-/// A canvas that draws a uniform dot matrix — replaces the previous hard grid so the
-/// background reads as a soft starfield / circuit-board rather than a square tile.
-private struct TechDotMatrixCanvas: View {
-    var spacing: CGFloat = 24
-    var dotRadius: CGFloat = 0.9
-
-    /// Subtle accent dots in cyan + magenta, scattered sparsely (every 5 cells along each axis)
-    /// to add visual depth.
-    private func isAccent(row: Int, col: Int) -> Bool {
-        (row % 5 == 0 && col % 7 == 0) || (row % 7 == 0 && col % 5 == 0)
     }
 
-    var body: some View {
-        Canvas { context, size in
-            var col = 0
-            var x: CGFloat = spacing / 2
-            while x <= size.width {
-                var row = 0
-                var y: CGFloat = spacing / 2
-                while y <= size.height {
-                    let isAccentDot = isAccent(row: row, col: col)
-                    let radius = isAccentDot ? 1.6 : dotRadius
-                    let color = isAccentDot
-                        ? AppTheme.neonMagenta.opacity(0.28)
-                        : AppTheme.neonCyan.opacity(0.18)
-                    let rect = CGRect(
-                        x: x - radius,
-                        y: y - radius,
-                        width: radius * 2,
-                        height: radius * 2
-                    )
-                    context.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(color)
-                    )
-                    y += spacing
-                    row += 1
+    private var cyberGridLayer: some View {
+        let glow = appearance.effectiveGlow
+        return ZStack {
+            if glow > 0.01 {
+                RadialGradient(
+                    colors: [AppTheme.accent.opacity(0.20 * glow), .clear],
+                    center: .topTrailing,
+                    startRadius: 0,
+                    endRadius: 460
+                )
+                RadialGradient(
+                    colors: [AppTheme.neonViolet.opacity(0.15 * glow), .clear],
+                    center: .bottomLeading,
+                    startRadius: 0,
+                    endRadius: 420
+                )
+            }
+            Canvas { context, size in
+                let step: CGFloat = appearance.effectPreset == .low ? 48 : 32
+                var grid = Path()
+                for x in stride(from: CGFloat(0), through: size.width, by: step) {
+                    grid.move(to: CGPoint(x: x, y: 0))
+                    grid.addLine(to: CGPoint(x: x, y: size.height))
                 }
-                x += spacing
-                col += 1
+                for y in stride(from: CGFloat(0), through: size.height, by: step) {
+                    grid.move(to: CGPoint(x: 0, y: y))
+                    grid.addLine(to: CGPoint(x: size.width, y: y))
+                }
+                context.stroke(grid, with: .color(AppTheme.accent.opacity(0.025 + 0.03 * glow)), lineWidth: 0.5)
+
+                if appearance.allowsScanlines {
+                    var scanlines = Path()
+                    for y in stride(from: CGFloat(0), through: size.height, by: 6) {
+                        scanlines.move(to: CGPoint(x: 0, y: y))
+                        scanlines.addLine(to: CGPoint(x: size.width, y: y))
+                    }
+                    context.stroke(scanlines, with: .color(Color.white.opacity(0.015 * glow)), lineWidth: 0.5)
+                }
+
+                var rail = Path()
+                rail.move(to: CGPoint(x: size.width * 0.68, y: 0))
+                rail.addLine(to: CGPoint(x: size.width, y: size.width * 0.32))
+                rail.move(to: CGPoint(x: 0, y: size.height * 0.72))
+                rail.addLine(to: CGPoint(x: size.width * 0.28, y: size.height))
+                context.stroke(rail, with: .color(AppTheme.accent.opacity(0.08 + 0.10 * glow)), lineWidth: 1)
+
+                let nodePoints = [
+                    CGPoint(x: size.width * 0.68, y: 0),
+                    CGPoint(x: size.width * 0.84, y: size.width * 0.16),
+                    CGPoint(x: size.width * 0.28, y: size.height * 0.96)
+                ]
+                for pt in nodePoints {
+                    let dot = Path(ellipseIn: CGRect(x: pt.x - 2.5, y: pt.y - 2.5, width: 5, height: 5))
+                    context.fill(dot, with: .color(AppTheme.neonIce.opacity(0.25 + 0.30 * glow)))
+                }
             }
         }
     }
-}
 
-private struct TechScanlineOverlay: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        var y: CGFloat = 0
-        while y <= rect.height {
-            path.addRect(CGRect(x: 0, y: y, width: rect.width, height: 1))
-            y += 3
+    private var liveAnimatedLayer: some View {
+        let paused = !appearance.allowsAnimations
+        return TimelineView(.animation(minimumInterval: appearance.liveFrameInterval, paused: paused)) { timeline in
+            let t = paused ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
+            let glow = max(0.2, appearance.effectiveGlow)
+            let density = appearance.densityScale
+            let style = appearance.liveWallpaperStyle
+
+            ZStack {
+                cyberGridLayer
+                Canvas { context, size in
+                    switch style {
+                    case .neuralPulse:
+                        let nodeCount = max(8, Int(22 * density))
+                        var nodes: [CGPoint] = []
+                        nodes.reserveCapacity(nodeCount)
+                        for i in 0..<nodeCount {
+                            let fi = Double(i)
+                            let x = size.width * (0.1 + 0.8 * (0.5 + 0.5 * sin(t * (0.28 + fi * 0.017) + fi * 1.3)))
+                            let y = size.height * (0.08 + 0.84 * (0.5 + 0.5 * cos(t * (0.22 + fi * 0.013) + fi * 2.1)))
+                            nodes.append(CGPoint(x: x, y: y))
+                        }
+                        var links = Path()
+                        for i in 0..<nodes.count {
+                            for j in (i + 1)..<nodes.count {
+                                let dx = nodes[i].x - nodes[j].x
+                                let dy = nodes[i].y - nodes[j].y
+                                if (dx * dx + dy * dy) < 18000 {
+                                    links.move(to: nodes[i])
+                                    links.addLine(to: nodes[j])
+                                }
+                            }
+                        }
+                        context.stroke(links, with: .color(AppTheme.accent.opacity(0.22 * glow)), lineWidth: 0.9)
+                        for pt in nodes {
+                            let dot = Path(ellipseIn: CGRect(x: pt.x - 2.5, y: pt.y - 2.5, width: 5, height: 5))
+                            context.fill(dot, with: .color(AppTheme.neonIce.opacity(0.65 * glow)))
+                        }
+
+                    case .matrixRain:
+                        let cols = max(10, Int(26 * density))
+                        let colWidth = size.width / CGFloat(cols)
+                        for c in 0..<cols {
+                            let fc = Double(c)
+                            let speed = 55.0 + (fc.truncatingRemainder(dividingBy: 5.0)) * 22.0
+                            let yHead = CGFloat((t * speed + fc * 73.0).truncatingRemainder(dividingBy: Double(size.height + 160))) - 80
+                            let x = CGFloat(c) * colWidth + colWidth * 0.5
+                            let trailRect = CGRect(x: x - 1, y: yHead - 64, width: 2, height: 64)
+                            context.fill(
+                                Path(trailRect),
+                                with: .linearGradient(
+                                    Gradient(colors: [.clear, AppTheme.accent.opacity(0.45 * glow), AppTheme.neonIce.opacity(0.85 * glow)]),
+                                    startPoint: CGPoint(x: x, y: yHead - 64),
+                                    endPoint: CGPoint(x: x, y: yHead)
+                                )
+                            )
+                            let headDot = Path(ellipseIn: CGRect(x: x - 2, y: yHead - 2, width: 4, height: 4))
+                            context.fill(headDot, with: .color(AppTheme.neonIce.opacity(0.9 * glow)))
+                        }
+
+                    case .oceanWave:
+                        let waveCount = max(2, Int(4 * density))
+                        for w in 0..<waveCount {
+                            let fw = Double(w)
+                            var path = Path()
+                            let baseY = size.height * (0.28 + 0.16 * fw)
+                            path.move(to: CGPoint(x: 0, y: baseY))
+                            for x in stride(from: CGFloat(0), through: size.width, by: 16) {
+                                let nx = Double(x / max(1, size.width))
+                                let y = baseY + CGFloat(sin(nx * .pi * 2.5 + t * (0.9 + fw * 0.25) + fw) * (18.0 + fw * 6.0))
+                                path.addLine(to: CGPoint(x: x, y: y))
+                            }
+                            context.stroke(
+                                path,
+                                with: .color((w % 2 == 0 ? AppTheme.accent : AppTheme.neonIce).opacity(0.28 * glow)),
+                                lineWidth: 1.5
+                            )
+                        }
+                    }
+                }
+            }
         }
-        return path
     }
 }
 
 // MARK: - Neon Card Style
 
 private struct TechCardStyle: ViewModifier {
+    @ObservedObject private var appearance = AppAppearanceSettings.shared
     var glowColor: Color = AppTheme.neonCyan
-    var glowOpacity: Double = 0.12
+    var glowOpacity: Double = 0.14
 
     func body(content: Content) -> some View {
+        let glow = appearance.effectiveGlow
         content
-            .background(AppTheme.techCardFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppTheme.techCardFill, in: CutCornerRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                CutCornerRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                glowColor.opacity(0.45),
-                                glowColor.opacity(0.18),
-                                glowColor.opacity(0.45),
+                                glowColor.opacity(0.25 + 0.35 * glow),
+                                glowColor.opacity(0.10 + 0.08 * glow),
+                                glowColor.opacity(0.25 + 0.30 * glow),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -214,7 +499,17 @@ private struct TechCardStyle: ViewModifier {
                         lineWidth: 1
                     )
             )
-            .shadow(color: glowColor.opacity(glowOpacity), radius: 14, y: 0)
+            .overlay(alignment: .topLeading) {
+                HStack(spacing: 3) {
+                    Rectangle().fill(glowColor).frame(width: 24, height: 2)
+                    Circle().fill(AppTheme.neonIce).frame(width: 3, height: 3)
+                }
+                .padding(.leading, 18)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Rectangle().fill(glowColor.opacity(0.65)).frame(width: 18, height: 2).padding(.trailing, 18)
+            }
+            .shadow(color: glow > 0.05 ? glowColor.opacity(glowOpacity * glow) : .clear, radius: glow > 0.05 ? 10 * glow : 0, y: 2)
     }
 }
 
@@ -249,9 +544,9 @@ private struct ToastOverlay: ViewModifier {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(.ultraThinMaterial, in: CutCornerRectangle(cornerRadius: 5))
                     .overlay(
-                        Capsule().strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
+                        CutCornerRectangle(cornerRadius: 5).strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
                     )
                     .shadow(color: AppTheme.neonCyan.opacity(0.35), radius: 20, y: 6)
                     .padding(.horizontal, 24)
@@ -285,28 +580,27 @@ extension View {
 /// are cheap, and only mutates when reduce-motion is off.
 struct PulsingDot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var appearance = AppAppearanceSettings.shared
     var color: Color = AppTheme.neonLime
     var size: CGFloat = 8
 
     @State private var pulse: Double = 0
 
     var body: some View {
+        let shouldAnimate = !reduceMotion && appearance.allowsAnimations
         ZStack {
             Circle()
                 .fill(color.opacity(0.28))
                 .frame(width: size * 2.0, height: size * 2.0)
-                .scaleEffect(reduceMotion ? 1.0 : CGFloat(1.0 + pulse * 0.35))
-                .opacity(reduceMotion ? 0.30 : (0.45 - pulse * 0.30))
+                .scaleEffect(shouldAnimate ? CGFloat(1.0 + pulse * 0.35) : 1.0)
+                .opacity(shouldAnimate ? (0.45 - pulse * 0.30) : 0.30)
             Circle()
                 .fill(color)
                 .frame(width: size, height: size)
-                .shadow(color: color.opacity(0.8), radius: 4)
+                .shadow(color: appearance.effectiveGlow > 0.05 ? color.opacity(0.8 * appearance.effectiveGlow) : .clear, radius: 4 * appearance.effectiveGlow)
         }
         .onAppear {
-            guard !reduceMotion else { return }
-            // Slowed from 2.2s → 3.2s; reduced scale amplitude from 0.6 → 0.35
-            // and opacity swing from 0.45 → 0.30. Cuts per-frame work roughly
-            // in half without losing the "live" feel.
+            guard shouldAnimate else { return }
             withAnimation(.easeOut(duration: 3.2).repeatForever(autoreverses: false)) {
                 pulse = 1.0
             }
@@ -351,11 +645,11 @@ struct NeonShimmerBar: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
+            CutCornerRectangle(cornerRadius: 2, style: .continuous)
                 .fill(tint.opacity(0.10))
                 .frame(width: width, height: 4)
 
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
+            CutCornerRectangle(cornerRadius: 2, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [tint.opacity(0.0), tint.opacity(0.95), tint.opacity(0.0)],
@@ -433,52 +727,33 @@ struct NeonToggleStyle: ToggleStyle {
     var offColor: Color = Color.white.opacity(0.18)
 
     func makeBody(configuration: Configuration) -> some View {
-        let isOn = configuration.isOn
         Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                configuration.isOn.toggle()
-            }
+            withAnimation(.easeOut(duration: 0.16)) { configuration.isOn.toggle() }
         } label: {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule()
-                    .fill(
-                        isOn
-                            ? LinearGradient(
-                                colors: [onColor.opacity(0.85), AppTheme.neonMagenta.opacity(0.55)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            : LinearGradient(
-                                colors: [offColor, offColor.opacity(0.5)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                    )
-                    .frame(width: 48, height: 28)
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(
-                                (isOn ? onColor : Color.white.opacity(0.25)).opacity(0.7),
-                                lineWidth: 1
-                            )
-                    )
-                    .shadow(
-                        color: isOn ? onColor.opacity(0.65) : .clear,
-                        radius: isOn ? 8 : 0
-                    )
-
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 22, height: 22)
-                    .shadow(
-                        color: isOn ? onColor.opacity(0.8) : .clear,
-                        radius: isOn ? 6 : 0
-                    )
-                    .padding(3)
+            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                CutCornerRectangle(cornerRadius: 5)
+                    .fill(configuration.isOn ? onColor.opacity(0.20) : offColor.opacity(0.4))
+                    .overlay(CutCornerRectangle(cornerRadius: 5)
+                        .strokeBorder(configuration.isOn ? onColor : offColor, lineWidth: 1))
+                CutCornerRectangle(cornerRadius: 2)
+                    .fill(configuration.isOn ? onColor : Color.white.opacity(0.5))
+                    .frame(width: 18, height: 18)
+                    .overlay {
+                        Image(systemName: configuration.isOn ? "checkmark" : "minus")
+                            .font(.system(size: 9, weight: .black))
+                            .foregroundStyle(AppTheme.pageBackground)
+                    }
+                    .padding(4)
             }
+            .frame(width: 48, height: 26)
+            .frame(minWidth: 48, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(configuration.isOn ? "On" : "Off")
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(SwitchToggleStyle())
+        }
     }
 }
 
@@ -501,7 +776,7 @@ struct AppRowIcon: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
+            CutCornerRectangle(cornerRadius: 7, style: .continuous)
                 .fill(tint.opacity(0.12))
             Image(systemName: systemName)
                 .font(.system(size: symbolSize, weight: .medium))
@@ -546,7 +821,7 @@ struct AppSearchField: View {
         .frame(minHeight: 36)
         .background(
             Color(uiColor: .secondarySystemFill),
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            in: CutCornerRectangle(cornerRadius: 10, style: .continuous)
         )
         .padding(.horizontal, AppTheme.pageInset)
         .padding(.vertical, 8)
@@ -556,25 +831,38 @@ struct AppSearchField: View {
 
 struct AppLogo: View {
     var size: CGFloat = 44
-
     var body: some View {
-        Group {
-            if let icon = UIImage(named: "AppIcon60x60")
-                ?? Bundle.main.path(forResource: "AppIcon60x60@2x", ofType: "png").flatMap(UIImage.init(contentsOfFile:))
-                ?? UIImage(named: "AppIcon") {
-                Image(uiImage: icon)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(AppTheme.accent)
-            }
+        ZStack {
+            CutCornerRectangle(cornerRadius: size * 0.22)
+                .fill(
+                    LinearGradient(
+                        colors: [AppTheme.techBackgroundTop, AppTheme.consoleBackground],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            CutCornerRectangle(cornerRadius: size * 0.22)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [AppTheme.neonIce, AppTheme.accent, AppTheme.neonViolet],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: max(1.2, size * 0.04)
+                )
+            Image(systemName: "cpu.fill")
+                .font(.system(size: size * 0.46, weight: .bold))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [AppTheme.neonIce, AppTheme.accent],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .shadow(color: AppTheme.accent.opacity(0.75), radius: size * 0.12)
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .shadow(color: AppTheme.accent.opacity(0.35), radius: size * 0.18)
         .accessibilityHidden(true)
     }
 }
@@ -583,55 +871,9 @@ struct AppLogo: View {
 // `Color(hex:)` đã được khai báo ở GamesHomeView.swift (line 290), không để tránh
 // "invalid redeclaration" error.
 
-// MARK: - AppBackground helper
-//
-// SwiftUI mặc định cho NavigationStack và List một opaque system background
-// che hết parent ZStack. Để ảnh nền `Background.imageset/background.png`
-// hiện được trên MỌI màn hình (Home, Settings, Game Detail, Cleaner, Files,
-// Onboarding, …), apply modifier `.appBackground()` ở root view của từng
-// trang — nó sẽ vẽ ảnh nền + lớp overlay đọc-chữ được (giống App.swift).
-//
-// Modifier này:
-//   • KHÔNG dùng `.ignoresSafeArea()` trực tiếp trên background view — đã biết
-//     nó gây bug SwiftUI: `.ignoresSafeArea()` trên background có thể lan lên
-//     parent (đặc biệt NavigationStack/List) khiến foreground view bị extend
-//     past safe area → giao diện bị tràn sang 2 bên màn hình.
-//   • Dùng `.scaledToFill() + .clipped()` để ảnh LUÔN fill và KHÔNG tràn
-//     ra ngoài frame của chính nó.
-//   • Overlay `.ultraThinMaterial` 55% + Color.black 18% để text cyan/magenta
-//     vẫn pop trên nền ảnh (giống App.swift root ZStack).
-//   • Ảnh nền KHÔNG phủ status bar / tab bar (chỉ fill trong safe area của
-//     foreground). Nếu caller muốn phủ kín, gọi thêm `.ignoresSafeArea()`
-//     ngoài cùng (sau `.appBackground()`).
+// Shared backdrop for NavigationStack, forms, lists and sheets.
 extension View {
-    /// Ảnh nền phủ kín view hiện tại. Dùng cho các màn đặt trong
-    /// NavigationStack/List mà system background mặc định che mất ảnh nền
-    /// global trong App.swift.
-    ///
-    /// Performance: `.ultraThinMaterial` is GPU-expensive — the system has to
-    /// re-blur the underlying image every time anything above it changes.
-    /// We keep it (it gives the cyberpunk frosted look) but lower its opacity
-    /// to 0.35 and lean on the static `Color.black.opacity(0.20)` overlay for
-    /// the rest of the darken. Result: similar visual, ~30% less blur work.
     func appBackground() -> some View {
-        self.background {
-            ZStack(alignment: .topLeading) {
-                Image("Background")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(0.35)
-
-                Color.black
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(0.20)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
+        self.background { TechBackground() }
     }
 }

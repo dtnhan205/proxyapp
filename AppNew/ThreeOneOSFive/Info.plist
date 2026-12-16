@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>ProxyIPA OB55</string>
+    <string>PROXY IPA OB56</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -13,13 +13,13 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>ProxyIPA OB55</string>
+    <string>PROXY IPA OB56</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.1.1</string>
+    <string>2.1.4</string>
     <key>CFBundleVersion</key>
-    <string>7</string>
+    <string>10</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -73,13 +73,13 @@
     <key>UIFileSharingEnabled</key>
     <true/>
     <key>AppReleaseDisplayVersion</key>
-    <string>2.1.1</string>
+    <string>2.1.4</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ProxyIPA OB55 needs access to photos for wallpaper customization.</string>
+	<string>PROXY IPA OB56 needs access to photos for wallpaper customization.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>ProxyIPA OB55 needs access to documents.</string>
+	<string>PROXY IPA OB56 needs access to documents.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>

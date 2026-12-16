@@ -256,7 +256,7 @@ struct FileBrowserView: View {
                             .ignoresSafeArea()
                         ProgressView(activityText)
                             .padding()
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .background(.regularMaterial, in: CutCornerRectangle(cornerRadius: 12))
                     }
                     .transition(.opacity)
                 }

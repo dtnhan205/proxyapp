@@ -33,7 +33,7 @@ struct OnboardingView: View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 ForEach(OnboardingStep.allCases, id: \.rawValue) { s in
-                    Capsule()
+                    CutCornerRectangle(cornerRadius: 5)
                         .fill(s.rawValue <= step.rawValue ? AppTheme.accent : Color.secondary.opacity(0.22))
                         .frame(height: 4)
                         .frame(maxWidth: s == step ? 28 : 18)
@@ -120,10 +120,10 @@ struct OnboardingView: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
                         .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            CutCornerRectangle(cornerRadius: 10, style: .continuous)
                                 .fill(Color(uiColor: .secondarySystemBackground))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                                         .stroke(languageCode == option.rawValue ? AppTheme.accent : Color.clear, lineWidth: 1)
                                 )
                         )
@@ -140,10 +140,10 @@ struct OnboardingView: View {
         VStack(spacing: 18) {
             Spacer(minLength: 10)
              ZStack {
-                 RoundedRectangle(cornerRadius: 10, style: .continuous)
+                 CutCornerRectangle(cornerRadius: 10, style: .continuous)
                      .fill(Color(uiColor: .secondarySystemBackground))
                      .overlay(
-                         RoundedRectangle(cornerRadius: 10, style: .continuous)
+                         CutCornerRectangle(cornerRadius: 10, style: .continuous)
                              .stroke(AppTheme.accent.opacity(0.3), lineWidth: 1)
                      )
                      .frame(width: 72, height: 72)
@@ -166,7 +166,7 @@ struct OnboardingView: View {
                  .foregroundStyle(AppTheme.accent)
                  .padding(.horizontal, 14)
                  .padding(.vertical, 8)
-                 .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                 .background(Color(uiColor: .secondarySystemBackground), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
             Spacer(minLength: 10)
         }
     }
@@ -175,10 +175,10 @@ struct OnboardingView: View {
         VStack(spacing: 16) {
             Spacer(minLength: 8)
              ZStack {
-                 RoundedRectangle(cornerRadius: 18, style: .continuous)
+                 CutCornerRectangle(cornerRadius: 18, style: .continuous)
                      .fill(Color(uiColor: .secondarySystemBackground))
                      .overlay(
-                         RoundedRectangle(cornerRadius: 10, style: .continuous)
+                         CutCornerRectangle(cornerRadius: 10, style: .continuous)
                              .stroke(AppTheme.accent.opacity(0.3), lineWidth: 1)
                      )
                      .frame(width: 72, height: 72)
@@ -219,7 +219,7 @@ struct OnboardingView: View {
                     }
                 }
                 .padding(12)
-                 .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                 .background(Color(uiColor: .secondarySystemBackground), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
             }
             .padding(.horizontal, 20)
             Text(language.text("onboarding.versions_footer", AppInfo.osVersion, AppInfo.osBuild))
@@ -235,10 +235,10 @@ struct OnboardingView: View {
         VStack(spacing: 16) {
             Spacer(minLength: 8)
              ZStack {
-                 RoundedRectangle(cornerRadius: 10, style: .continuous)
+                 CutCornerRectangle(cornerRadius: 10, style: .continuous)
                      .fill(Color(uiColor: .secondarySystemBackground))
                      .overlay(
-                         RoundedRectangle(cornerRadius: 10, style: .continuous)
+                         CutCornerRectangle(cornerRadius: 10, style: .continuous)
                              .stroke(Color.orange.opacity(0.4), lineWidth: 1)
                      )
                      .frame(width: 72, height: 72)
@@ -262,7 +262,7 @@ struct OnboardingView: View {
                 installBullet(icon: "exclamationmark.triangle.fill", text: language.text("onboarding.install_jailbreak"), color: .orange)
             }
             .padding(14)
-             .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+             .background(Color(uiColor: .secondarySystemBackground), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, 20)
             Text(language.text("onboarding.install_footer"))
                 .font(.caption)
@@ -281,7 +281,7 @@ struct OnboardingView: View {
             Text(value).font(.subheadline.monospaced()).foregroundStyle(.secondary)
         }
         .padding(12)
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color(uiColor: .secondarySystemBackground), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private func installBullet(icon: String, text: String, color: Color) -> some View {

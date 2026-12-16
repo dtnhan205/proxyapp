@@ -57,10 +57,10 @@ struct BuildBlockedOverlay: View {
                             .padding(.vertical, 12)
                             .padding(.horizontal, 14)
                             .background(
-                                RoundedRectangle(cornerRadius: 10)
+                                CutCornerRectangle(cornerRadius: 10)
                                     .fill(Color.white.opacity(0.06))
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 10)
+                                        CutCornerRectangle(cornerRadius: 10)
                                             .stroke(Color.white.opacity(0.18), lineWidth: 1)
                                     )
                             )
@@ -86,7 +86,7 @@ struct BuildBlockedOverlay: View {
                                     endPoint: .trailing
                                 )
                             )
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .clipShape(CutCornerRectangle(cornerRadius: 10, style: .continuous))
                             .opacity(isBusy || keyInput.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
                         }
                         .disabled(isBusy || keyInput.trimmingCharacters(in: .whitespaces).isEmpty)

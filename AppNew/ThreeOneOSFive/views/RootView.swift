@@ -79,12 +79,12 @@ struct RootView: View {
 
             VStack(spacing: 24) {
                 ZStack {
-                    Circle()
+                    CutCornerRectangle(cornerRadius: 16)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 0.0, green: 0.94, blue: 1.0),
-                                    Color(red: 1.0, green: 0.0, blue: 0.83)
+                                    AppTheme.accent,
+                                    AppTheme.neonIce
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -98,14 +98,14 @@ struct RootView: View {
                         .foregroundStyle(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 0.0, green: 0.94, blue: 1.0),
-                                    Color(red: 1.0, green: 0.0, blue: 0.83)
+                                    AppTheme.accent,
+                                    AppTheme.neonIce
                                 ],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
                         )
-                        .shadow(color: Color(red: 0.0, green: 0.94, blue: 1.0).opacity(0.8), radius: 10)
+                        .shadow(color: AppTheme.accent.opacity(0.8), radius: 10)
                 }
 
                 VStack(spacing: 8) {
@@ -115,7 +115,7 @@ struct RootView: View {
                     }
 
                     Text("Đang xác thực license key...")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
                         .foregroundColor(.white)
 
                     Text("Kiểm tra key từ bộ nhớ đệm với máy chủ")

@@ -3,7 +3,7 @@ import Foundation
 import UIKit
 
 /// Sinh một serial ổn định cho thiết bị để bind với license key.
-/// Kết hợp identifierForVendor + một UUID ng�u nhiên lưu Keychain (reset khi
+/// Kết hợp identifierForVendor + một UUID ngẫu nhiên lưu Keychain (reset khi
 /// reinstall thì identifierForVendor đổi, UUID Keychain giữ ổn định trong
 /// cùng Apple ID — đủ tốt cho mục đích bind license).
 enum DeviceIdentity {

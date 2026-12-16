@@ -29,8 +29,6 @@ struct GamePatchesView: View {
     @State private var showKeySheet = false
     @State private var keyBannerVisible = true
     @State private var showPatchLog = false
-    @State private var isCleaningAntiban = false
-    @State private var antibanProgress: Double = 0.0
     @AppStorage("patch.importedOnlineIDs") private var importedOnlineIDsRaw = ""
     @AppStorage("patch.gameAssignments") private var gameAssignmentsRaw = "{}"
     @AppStorage("patch.remoteToLocalMap") private var remoteToLocalMapRaw = "{}"
@@ -101,7 +99,6 @@ struct GamePatchesView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     header
-                    antibanCard
                     menuCard
                 }
                 .padding(.horizontal, 16)
@@ -201,183 +198,7 @@ struct GamePatchesView: View {
         LicenseKeyManager.savedKey?.isEmpty == false
     }
 
-    /// The single bordered box holding every patch for this game as a switch row, matching the
-    /// reference "PROXY MOD MENU" card instead of a plain grouped list.
-    // MARK: - Antiban Action Card
-
-    private var antibanCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(AppTheme.neonLime.opacity(0.18))
-                        .frame(width: 24, height: 24)
-                    Image(systemName: "shield.checkerboard")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppTheme.neonLime)
-                }
-
-                Text(language == .english ? "ANTIBAN SYSTEM" : "HỆ THỐNG ANTIBAN")
-                    .font(.system(size: 12, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(.white)
-
-                Spacer()
-
-                Text("SAFE V2")
-                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(AppTheme.neonLime)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(AppTheme.neonLime.opacity(0.14), in: Capsule())
-                    .overlay(
-                        Capsule().strokeBorder(AppTheme.neonLime.opacity(0.5), lineWidth: 1)
-                    )
-            }
-
-            Text(language == .english ? "Clean game cache, telemetry and documents before launching." : "Dọn dẹp file rác, telemetry và cache game trước khi chơi.")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
-
-            Button {
-                handleRunAntiban()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: isCleaningAntiban ? "arrow.triangle.2.circlepath" : "shield.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .rotationEffect(.degrees(isCleaningAntiban ? 360 : 0))
-
-                    VStack(alignment: .leading, spacing: 1.5) {
-                        Text(isCleaningAntiban ? (language == .english ? "ACTIVATING ANTIBAN... \(Int(antibanProgress * 100))%" : "ĐANG KÍCH HOẠT ANTIBAN... \(Int(antibanProgress * 100))%") : (language == .english ? "ACTIVATE ANTIBAN" : "KÍCH HOẠT ANTIBAN"))
-                            .font(.system(size: 12, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .tracking(0.5)
-
-                        Text(isCleaningAntiban ? (language == .english ? "Purging telemetry & traces..." : "Đang dọn dẹp cache & telemetry...") : (language == .english ? "Tap to clean telemetry and protect account" : "Nhấn để dọn dẹp và bảo vệ tài khoản"))
-                            .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(Color.white.opacity(0.85))
-                    }
-
-                    Spacer()
-
-                    if isCleaningAntiban {
-                        Text("\(Int(antibanProgress * 100))%")
-                            .font(.system(size: 12, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(.white)
-                    } else {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            AppTheme.neonLime,
-                            Color(red: 0.05, green: 0.55, blue: 0.35)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
-                )
-                .shadow(color: AppTheme.neonLime.opacity(0.4), radius: 6)
-            }
-            .buttonStyle(.plain)
-            .disabled(isCleaningAntiban)
-
-            // Progress bar
-            if isCleaningAntiban || antibanProgress > 0 {
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(AppTheme.neonLime)
-                                .frame(width: 5, height: 5)
-                            Text(language == .english ? "Purging traces & cache..." : "Đang dọn sạch log & telemetry...")
-                                .font(.system(size: 9.5, weight: .medium))
-                                .foregroundStyle(AppTheme.neonLime)
-                        }
-                        Spacer()
-                        Text("\(Int(antibanProgress * 100))%")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AppTheme.neonLime)
-                    }
-
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(Color.white.opacity(0.08))
-                                .frame(height: 5)
-
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [AppTheme.neonLime, AppTheme.neonCyan],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(width: max(0, min(geo.size.width * CGFloat(antibanProgress), geo.size.width)), height: 5)
-                                .shadow(color: AppTheme.neonLime.opacity(0.7), radius: 3)
-                        }
-                    }
-                    .frame(height: 5)
-                }
-                .padding(.top, 4)
-                .transition(.opacity)
-            }
-        }
-        .padding(14)
-        .techCard(glow: AppTheme.neonLime, opacity: 0.22)
-    }
-
-    private func handleRunAntiban() {
-        guard !isCleaningAntiban else { return }
-        isCleaningAntiban = true
-        antibanProgress = 0.0
-
-        let impact = UIImpactFeedbackGenerator(style: .heavy)
-        impact.impactOccurred()
-
-        // Thực hiện xóa ngầm dữ liệu disk
-        DispatchQueue.global(qos: .userInitiated).async {
-            _ = DevicePatchService.cleanAntibanAndTelemetry(targetBundleID: self.game.bundleID)
-        }
-
-        // Chạy thanh ngang tiến trình mượt mà từ 0% tới 100% (~1.1 giây)
-        let totalSteps = 24
-        let interval = 0.045
-        var currentStep = 0
-
-        Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { timer in
-            currentStep += 1
-            let progress = min(1.0, Double(currentStep) / Double(totalSteps))
-            withAnimation(.easeInOut(duration: interval)) {
-                self.antibanProgress = progress
-            }
-
-            if currentStep >= totalSteps {
-                timer.invalidate()
-                let notif = UINotificationFeedbackGenerator()
-                notif.notificationOccurred(.success)
-                self.toast = ToastMessage(text: language == .english ? "🛡️ Antiban: Successfully enabled" : "🛡️ Antiban: Đã bật thành công")
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    withAnimation {
-                        self.isCleaningAntiban = false
-                        self.antibanProgress = 0.0
-                    }
-                }
-            }
-        }
-    }
+    // MARK: - Game patch menu
 
     private var menuCard: some View {
         VStack(spacing: 0) {
@@ -407,7 +228,7 @@ struct GamePatchesView: View {
             Rectangle()
                 .fill(AppTheme.neonCyan)
                 .frame(width: 3, height: 16)
-                .clipShape(RoundedRectangle(cornerRadius: 1.5))
+                .clipShape(CutCornerRectangle(cornerRadius: 1.5))
                 .shadow(color: AppTheme.neonCyan.opacity(0.8), radius: 4)
             Image(systemName: "bolt.fill")
                 .font(.footnote)
@@ -433,9 +254,9 @@ struct GamePatchesView: View {
                     .foregroundStyle(AppTheme.neonCyan)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(AppTheme.neonCyan.opacity(0.14), in: Capsule())
+                    .background(AppTheme.neonCyan.opacity(0.14), in: CutCornerRectangle(cornerRadius: 5))
                     .overlay(
-                        Capsule().strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
+                        CutCornerRectangle(cornerRadius: 5).strokeBorder(AppTheme.neonCyan.opacity(0.55), lineWidth: 1)
                     )
                     .shadow(color: AppTheme.neonCyan.opacity(0.4), radius: 6)
             }
@@ -448,9 +269,9 @@ struct GamePatchesView: View {
         VStack(spacing: 8) {
             gameIconView
                 .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(CutCornerRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 20, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [AppTheme.neonCyan.opacity(0.7), AppTheme.neonMagenta.opacity(0.5)],
@@ -520,7 +341,7 @@ struct GamePatchesView: View {
                 .foregroundStyle(rowColor)
                 .frame(width: 38, height: 38)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [rowColor.opacity(0.25), rowColor.opacity(0.08)],
@@ -530,7 +351,7 @@ struct GamePatchesView: View {
                         )
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(rowColor.opacity(0.5), lineWidth: 1)
                 )
                 .shadow(color: rowColor.opacity(0.35), radius: 6)
@@ -863,7 +684,7 @@ struct GamePatchesView: View {
                     .padding(.vertical, 3)
                     .background(AppTheme.neonLime.opacity(0.2))
                     .foregroundStyle(AppTheme.neonLime)
-                    .cornerRadius(4)
+                    .clipShape(CutCornerRectangle(cornerRadius: 4))
                 }
                 Button {
                     var text = ""
@@ -924,9 +745,9 @@ struct GamePatchesView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: 340)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(CutCornerRectangle(cornerRadius: 8))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            CutCornerRectangle(cornerRadius: 8)
                 .strokeBorder(AppTheme.neonMagenta.opacity(0.4), lineWidth: 1)
         )
         .shadow(color: AppTheme.neonMagenta.opacity(0.3), radius: 10)

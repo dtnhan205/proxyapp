@@ -63,7 +63,7 @@ jobs:
 
           # Plaintext brand không được xuất hiện trong file generated.
           # Nếu script sinh nhầm plaintext thì fail build ngay.
-          if grep -q "ProxyIPA OB55" "$BRAND_FILE"; then
+          if grep -q "PROXY IPA OB56" "$BRAND_FILE"; then
             echo "::error::Plaintext brand leaked into AppBranding.swift"
             exit 1
           fi
@@ -85,6 +85,12 @@ jobs:
           fi
 
           echo "AppBranding.swift generated OK ($(wc -c < "$BRAND_FILE") bytes, $ENTRY_COUNT entries)"
+
+      - name: Check Vietnamese text encoding
+        run: python3 tools/check_app_text.py
+
+      - name: Test LocalDevVPN detection
+        run: python3 tools/test_localdevvpn_detection.py
 
       # Build archive (universal iOS, không sign — sẽ sign ở bước sau nếu cần).
       # Scheme shared nằm trong AppNew/ThreeOneOSFive.xcodeproj/xcshareddata/xcschemes/.
@@ -131,10 +137,16 @@ jobs:
           zip -qr ProxyVipVn.ipa Payload
           cd "$GITHUB_WORKSPACE"
 
-          # Verify IPA hợp lệ: phải có Payload/ProxyVipVn.app/Info.plist
-          unzip -l build/ipa/ProxyVipVn.ipa | head -30
-          unzip -l build/ipa/ProxyVipVn.ipa | grep -q "Payload/ProxyVipVn.app/Info.plist" \
-            || { echo "::error::Invalid IPA structure"; exit 1; }
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile("build/ipa/ProxyVipVn.ipa") as ipa:
+              assert ipa.testzip() is None
+              info = plistlib.loads(ipa.read("Payload/ProxyVipVn.app/Info.plist"))
+              assert info["CFBundleShortVersionString"] == "2.1.4"
+              assert info["CFBundleVersion"] == "10"
+              assert info["DTPlatformName"] == "iphoneos"
+              print("Verified iOS IPA version 2.1.4 (10)")
+          PY
 
           IPA_SIZE=$(stat -f%z build/ipa/ProxyVipVn.ipa)
           echo "IPA size: $IPA_SIZE bytes"
