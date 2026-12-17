@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var blobSwapStatusText = ""
     @State private var showCarrierPicker = false
     @State private var hasCarrier = BlobSwapBridge.hasCarrier()
+    @State private var showDeveloperLogSheet = false
 
     var body: some View {
         ZStack {
@@ -73,6 +74,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showShareLogSheet) {
             ShareSheet(activityItems: [AppLog.shared.exportLogURL()])
+        }
+        .sheet(isPresented: $showDeveloperLogSheet) {
+            LogView()
         }
         .fileImporter(
             isPresented: $showCarrierPicker,
@@ -144,6 +148,18 @@ struct SettingsView: View {
                     tint: isReady ? AppTheme.neonLime : AppTheme.neonCyan
                 )
                 Spacer()
+                Button {
+                    showDeveloperLogSheet = true
+                } label: {
+                    Label("LOG", systemImage: "terminal.fill")
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundStyle(AppTheme.neonCyan)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(AppTheme.neonCyan.opacity(0.12), in: CutCornerRectangle(cornerRadius: 5))
+                }
+                .buttonStyle(.plain)
+
                 Text(isReady ? "ACTIVE" : (blobSwapRunning ? "RUNNING" : "IDLE"))
                     .font(.caption2.weight(.bold).monospaced())
                     .foregroundStyle(isReady ? AppTheme.neonLime : AppTheme.neonCyan)

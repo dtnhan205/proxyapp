@@ -8,7 +8,7 @@ import SwiftUI
 //   • "public" : Ẩn hoàn toàn phần log patch và toàn bộ giao diện UI log khỏi app
 // ═══════════════════════════════════════════════════════════════════════════════
 enum PatchLogConfig {
-    static let mode: String = "public" // <--- CHẾ ĐỘ PUBLIC: Ẩn hoàn toàn log và bảng log khỏi giao diện app
+    static let mode: String = "dev" // <--- CHẾ ĐỘ DEV: Hiển thị đầy đủ log patch & nút xem log
 
     /// Kiểm tra xem chế độ log có đang được bật hay không
     static var isEnabled: Bool {

@@ -10,8 +10,8 @@ enum DevicePatchService {
     /// Neutral patch placeholder (0 method hook) used when disabling `.bytes` rules without original backup.
     private static let neutralPatchBase64 = "y6K0DbIZo2ZkSUZpeC5JTEZpeEludGVyZmFjZUJyaWRnZSwgQXNzZW1ibHktQ1NoYXJwLCBWZXJzaW9uPTAuODYuMC41MTgsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49bnVsbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABjSUZpeC5XcmFwcGVyc01hbmFnZXJJbXBsLCBBc3NlbWJseS1DU2hhcnAsIFZlcnNpb249MC44Ni4wLjUxOCwgQ3VsdHVyZT1uZXV0cmFsLCBQdWJsaWNLZXlUb2tlbj1udWxsSywgQXNzZW1ibHktQ1NoYXJwLCBWZXJzaW9uPTAuODYuMC41MTgsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49bnVsbAAAAAAAAAAAAA=="
 
-    /// Runtime toggle - Mặc định luôn bật để thu thập đầy đủ log
-    static var isLoggingEnabled: Bool = false
+    /// Runtime toggle - Tự động bật theo PatchLogConfig.isEnabled để thu thập đầy đủ log developer
+    static var isLoggingEnabled: Bool = PatchLogConfig.isEnabled
 
     /// Toggle logging on/off at runtime
     static func toggleLogging() {
