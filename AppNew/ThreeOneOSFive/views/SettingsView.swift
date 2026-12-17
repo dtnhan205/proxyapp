@@ -93,21 +93,23 @@ struct SettingsView: View {
 
             Spacer()
 
-            Button {
-                showDeveloperLogSheet = true
-            } label: {
-                Label("LOG", systemImage: "terminal.fill")
-                    .font(.caption2.weight(.bold).monospaced())
-                    .foregroundStyle(AppTheme.neonCyan)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(AppTheme.neonCyan.opacity(0.12), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(
-                        CutCornerRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(AppTheme.neonCyan.opacity(0.45), lineWidth: 1)
-                    )
+            if PatchLogConfig.isEnabled {
+                Button {
+                    showDeveloperLogSheet = true
+                } label: {
+                    Label("LOG", systemImage: "terminal.fill")
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundStyle(AppTheme.neonCyan)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(AppTheme.neonCyan.opacity(0.12), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(
+                            CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(AppTheme.neonCyan.opacity(0.45), lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
