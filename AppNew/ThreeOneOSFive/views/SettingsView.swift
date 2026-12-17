@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -13,6 +14,8 @@ struct SettingsView: View {
     @State private var blobSwapRunning = false
     @State private var blobSwapActive = BlobSwapBridge.isActive
     @State private var blobSwapStatusText = ""
+    @State private var showCarrierPicker = false
+    @State private var hasCarrier = BlobSwapBridge.hasCarrier()
 
     var body: some View {
         ZStack {
@@ -70,6 +73,24 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showShareLogSheet) {
             ShareSheet(activityItems: [AppLog.shared.exportLogURL()])
+        }
+        .fileImporter(
+            isPresented: $showCarrierPicker,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first {
+                    let ok = BlobSwapBridge.setCarrierURL(url)
+                    hasCarrier = BlobSwapBridge.hasCarrier()
+                    blobSwapStatusText = ok
+                        ? (language == .english ? "Carrier folder saved — tap Active BlobSwap." : "Đã lưu thư mục Carrier — hãy bấm Active BlobSwap.")
+                        : (language == .english ? "Selected folder has no FileProvider ID; pick a folder under On My iPhone or iCloud Drive." : "Thư mục vừa chọn không có FileProvider ID; hãy chọn thư mục trong 'Trên iPhone' hoặc iCloud Drive.")
+                }
+            case .failure(let err):
+                blobSwapStatusText = err.localizedDescription
+            }
         }
     }
 
@@ -166,6 +187,10 @@ struct SettingsView: View {
                     .font(.caption2.weight(.bold).monospaced())
                     .foregroundStyle(profile.hasSiriEntitlement ? AppTheme.neonLime : AppTheme.neonRed)
 
+                    Text(hasCarrier ? "Carrier: OK" : "Carrier: AUTO")
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundStyle(hasCarrier ? AppTheme.neonLime : AppTheme.neonCyan)
+
                     if !profile.bundleIDMatches && !profile.expectedBundleID.isEmpty {
                         Text("ID ≠ \(profile.expectedBundleID)")
                             .font(.caption2.monospaced())
@@ -181,6 +206,29 @@ struct SettingsView: View {
                     }
                 }
             }
+
+            // Nút chọn thư mục On My iPhone làm Carrier dự phòng khi tắt iCloud Drive (giống WQFiles)
+            Button {
+                showCarrierPicker = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.caption.weight(.bold))
+                    Text(language == .english
+                         ? "Choose Carrier Folder (On My iPhone)"
+                         : "Chọn thư mục Carrier (Trên iPhone)")
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(AppTheme.neonIce)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(AppTheme.neonCyan.opacity(0.09), in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(
+                    CutCornerRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(AppTheme.neonCyan.opacity(0.32), lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
 
             if !blobSwapStatusText.isEmpty {
                 Text(blobSwapStatusText)

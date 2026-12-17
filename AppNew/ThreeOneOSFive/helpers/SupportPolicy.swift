@@ -69,8 +69,8 @@ enum ExploitSupportPolicy {
             return true
         }
 
-        // iOS 17.0 – 27.x: Hỗ trợ qua BlobSwap (siriactionsd)
-        if major >= 17 && major <= 27 {
+        // iOS 15.0 – 27.x: Hỗ trợ qua BlobSwap / WQHotdog và/hoặc bad_query
+        if major >= 15 && major <= 27 {
             return true
         }
 
