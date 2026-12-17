@@ -116,8 +116,24 @@ enum ContainerStore {
             return nil
         }
         let appGroup = KernelExploit.primaryAppGroup ?? "nil"
+        let appGroupSrc = KernelExploit.appGroupSource
         let appBundleID = Bundle.main.bundleIdentifier ?? "nil"
-        log("patch: scanning \(dirs.count) containers for \(bundleID) (self=\(appBundleID), appGroup=\(appGroup), badQuery=\(shouldUseBadQuery))")
+        log("patch: scanning \(dirs.count) containers for \(bundleID) (self=\(appBundleID), appGroup=\(appGroup) [\(appGroupSrc)], badQuery=\(shouldUseBadQuery))")
+
+        // Method 0: Try worse_query root grant once on appDataRoot (fastest on iOS 26-27)
+        if shouldUseBadQuery {
+            let rootHandle = grantContainerAccess(appDataRoot)
+            if rootHandle >= 0 {
+                defer { bad_query_release(rootHandle) }
+                for dir in dirs {
+                    guard UUID(uuidString: (dir as NSString).lastPathComponent) != nil else { continue }
+                    if let metadata = readContainerMetadata(containerPath: dir), metadata.bundleID == bundleID {
+                        log("patch: worse_query root scan resolved \(bundleID) -> \(dir)")
+                        return dir
+                    }
+                }
+            }
+        }
 
         // Method 1: Try bad_query first
         var badQuerySuccessCount = 0
@@ -656,7 +672,16 @@ enum ContainerStore {
         guard shouldUseBadQuery else { return -1 }
         let clean = containerPath.hasSuffix("/") ? String(containerPath.dropLast()) : containerPath
         var pathC = clean.utf8CString.map { Int8($0) }
+
         if let appGroup = KernelExploit.primaryAppGroup, !appGroup.isEmpty {
+            if let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
+                var groupC = appGroup.utf8CString.map { Int8($0) }
+                var groupRootC = groupURL.path.utf8CString.map { Int8($0) }
+                let wqHandle = worse_query_grant(&groupC, &groupRootC, &pathC)
+                if wqHandle >= 0 {
+                    return wqHandle
+                }
+            }
             var groupC = appGroup.utf8CString.map { Int8($0) }
             let handle = bad_query(&pathC, true, &groupC, false)
             if handle >= 0 {
