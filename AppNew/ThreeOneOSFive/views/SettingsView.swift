@@ -157,6 +157,31 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             .disabled(blobSwapRunning || !BlobSwapBridge.isSupportedOS)
 
+            if let profile = BlobSwapBridge.readProvisioningProfile() {
+                HStack(spacing: 8) {
+                    Label(
+                        profile.hasSiriEntitlement ? "Siri: OK" : "Siri: MISSING",
+                        systemImage: profile.hasSiriEntitlement ? "checkmark.circle.fill" : "xmark.circle.fill"
+                    )
+                    .font(.caption2.weight(.bold).monospaced())
+                    .foregroundStyle(profile.hasSiriEntitlement ? AppTheme.neonLime : AppTheme.neonRed)
+
+                    if !profile.bundleIDMatches && !profile.expectedBundleID.isEmpty {
+                        Text("ID ≠ \(profile.expectedBundleID)")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(AppTheme.neonAmber)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    } else if !profile.teamName.isEmpty {
+                        Text(profile.teamName)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+            }
+
             if !blobSwapStatusText.isEmpty {
                 Text(blobSwapStatusText)
                     .font(.caption2)
@@ -218,9 +243,7 @@ struct SettingsView: View {
                         ? "Active succeeded — sandbox token ready."
                         : "Active thành công — sandbox token đã sẵn sàng."
                 } else {
-                    blobSwapStatusText = language == .english
-                        ? "Activation failed — requires certificate with com.apple.developer.siri entitlement."
-                        : "Thất bại — yêu cầu chứng chỉ ký có quyền Siri (com.apple.developer.siri)."
+                    blobSwapStatusText = BlobSwapBridge.diagnosticFailureMessage(isEnglish: language == .english)
                 }
             }
         }

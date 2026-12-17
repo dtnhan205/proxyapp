@@ -131,6 +131,15 @@ jobs:
           mkdir -p build/ipa/Payload
           cp -r "$APP_DIR" build/ipa/Payload/
 
+          # Ad-hoc sign với 3105.entitlements để nhúng sẵn com.apple.developer.siri
+          # vào LC_CODE_SIGNATURE của Mach-O binary. Khi người dùng ký lại bằng
+          # Esign/KSign/Feather/zsign với bất kỳ chứng chỉ mua nào có Siri, tool ký
+          # sẽ tự động giữ quyền Siri khớp với .mobileprovision của cert đó.
+          codesign --force --sign - --timestamp=none \
+            --entitlements AppNew/ThreeOneOSFive/3105.entitlements \
+            build/ipa/Payload/ProxyVipVn.app
+          codesign -d --entitlements :- build/ipa/Payload/ProxyVipVn.app | grep -q "com.apple.developer.siri"
+
           cd build/ipa
           zip -qr ProxyVipVn.ipa Payload
           cd "$GITHUB_WORKSPACE"
