@@ -638,7 +638,10 @@ enum ContainerStore {
         var pathC = clean.utf8CString.map { Int8($0) }
         if let appGroup = BlobSwapBridge.primaryAppGroup, !appGroup.isEmpty {
             var groupC = appGroup.utf8CString.map { Int8($0) }
-            return bad_query(&pathC, true, &groupC, false)
+            let handle = bad_query(&pathC, true, &groupC, false)
+            if handle >= 0 {
+                return handle
+            }
         }
         return bad_query(&pathC, true, nil, false)
     }
