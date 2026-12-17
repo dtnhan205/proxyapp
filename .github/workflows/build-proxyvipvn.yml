@@ -103,7 +103,7 @@ jobs:
             -archivePath build/ProxyVipVn.xcarchive \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -derivedDataPath build/DerivedData \
-            SWIFT_COMPILATION_MODE=singlefile \
+            SWIFT_COMPILATION_MODE=wholemodule \
             DEBUG_INFORMATION_FORMAT=dwarf \
             SWIFT_EMIT_LOC_STRINGS=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
