@@ -2,9 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Siri entitlement required for BlobSwap (siriactionsd XPC on iOS 17–27.x).
-         Kept minimal without hardcoded App Group / Bundle ID so signing tools
-         (Esign, KSign, Feather, zsign) automatically inherit Siri from any paid cert. -->
+    <!-- App Group for bad_query (worse_query) on iOS 26-27.3b1 (like WQFiles entitlements-hotd0g.plist) -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.proxyvip.ob56</string>
+    </array>
+    <!-- Siri entitlement for BlobSwap (siriactionsd XPC on iOS 15-27.x) -->
     <key>com.apple.developer.siri</key>
     <true/>
 </dict>
