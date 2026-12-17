@@ -157,6 +157,7 @@ enum ContainerStore {
         var badQuerySuccessCount = 0
         var badQueryFailCount = 0
         var metadataNilCount = 0
+        var prefsReadableCount = 0
         var firstBadQueryFailure: String?
         for dir in dirs {
             guard UUID(uuidString: (dir as NSString).lastPathComponent) != nil else { continue }
@@ -165,6 +166,10 @@ enum ContainerStore {
             if handle >= 0 {
                 badQuerySuccessCount += 1
                 defer { bad_query_release(handle) }
+                let prefsDir = (dir as NSString).appendingPathComponent("Library/Preferences")
+                if access(prefsDir, R_OK) == 0 {
+                    prefsReadableCount += 1
+                }
                 if let metadata = readContainerMetadata(containerPath: dir) {
                     if metadata.bundleID == bundleID {
                         log("patch: metadata scan resolved \(bundleID) -> \(dir)")
@@ -172,6 +177,10 @@ enum ContainerStore {
                     }
                 } else {
                     metadataNilCount += 1
+                    if matchesContainerByBundleArtifacts(containerPath: dir, bundleID: bundleID) {
+                        log("patch: artifact scan resolved \(bundleID) -> \(dir)")
+                        return dir
+                    }
                 }
             } else if !shouldUseBadQuery {
                 // iOS < 26 (iOS 18.x): bad_query không áp dụng, đọc metadata trực tiếp khi đã escape sandbox
@@ -193,7 +202,7 @@ enum ContainerStore {
         }
 
         if shouldUseBadQuery {
-            log("patch: bad_query summary ok=\(badQuerySuccessCount) fail=\(badQueryFailCount) metaNil=\(metadataNilCount) | \(firstBadQueryFailure ?? "no uuid dirs")")
+            log("patch: bad_query summary ok=\(badQuerySuccessCount) fail=\(badQueryFailCount) metaNil=\(metadataNilCount) prefsOk=\(prefsReadableCount) | \(firstBadQueryFailure ?? "no uuid dirs")")
         }
 
         // Method 2: Try bundle path scan (reverse approach - check UUID from data container)
@@ -674,6 +683,24 @@ enum ContainerStore {
             return bundleID
         }
         return nil
+    }
+
+    private static func matchesContainerByBundleArtifacts(containerPath: String, bundleID: String) -> Bool {
+        let candidates = [
+            "Library/Preferences/\(bundleID).plist",
+            "Library/Caches/\(bundleID)",
+            "Library/HTTPStorages/\(bundleID)",
+            "Library/Saved Application State/\(bundleID).savedState",
+            "Library/WebKit/\(bundleID)",
+            "Library/Cookies/\(bundleID).binarycookies"
+        ]
+        for rel in candidates {
+            let full = (containerPath as NSString).appendingPathComponent(rel)
+            if access(full, F_OK) == 0 {
+                return true
+            }
+        }
+        return false
     }
 
     static func metadataPath(for containerPath: String) -> String {
