@@ -94,6 +94,28 @@ enum ContainerStore {
         let detail = lookupError.map(String.init) ?? "unavailable"
         log("patch: MHA-C2 could not resolve \(bundleID), detail=\(detail)")
 
+        // 2.5. MCM path lookup + worse_query grant (tức thì, không phụ thuộc inode limit 2M)
+        var pathError: NSString?
+        if let directPath = MCMContainerPathForIdentifier(2, bundleID, false, &pathError),
+           isApplicationContainerPath(directPath) {
+            let handle = grantContainerAccess(directPath)
+            if handle >= 0 {
+                bad_query_release(handle)
+                log("patch: MCM path + worse_query resolved \(bundleID) -> \(directPath)")
+                cachedContainerPaths[bundleID] = directPath
+                return directPath
+            }
+            let errPtr = bad_query_last_error()
+            let err = errPtr != nil ? String(cString: errPtr!) : ""
+            log("patch: MCM path found \(directPath) but grant failed handle=\(handle) detail=\(err.isEmpty ? "none" : err)")
+            if !shouldUseBadQuery || KernelExploit.hasSandboxAccess() {
+                cachedContainerPaths[bundleID] = directPath
+                return directPath
+            }
+        } else if let pErr = pathError {
+            log("patch: MCM path lookup failed for \(bundleID), detail=\(pErr)")
+        }
+
         // 3. Fallback: scan metadata container (khi có quyền truy cập sandbox)
         if let scanned = resolveAppContainerPathByMetadataScan(bundleID: bundleID) {
             log("patch: filesystem metadata scan resolved \(bundleID)")
