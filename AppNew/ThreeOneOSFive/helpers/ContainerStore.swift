@@ -125,13 +125,31 @@ enum ContainerStore {
             let rootHandle = grantContainerAccess(appDataRoot)
             if rootHandle >= 0 {
                 defer { bad_query_release(rootHandle) }
+                var rootMetaOk = 0
+                var rootFirstErr: String?
                 for dir in dirs {
                     guard UUID(uuidString: (dir as NSString).lastPathComponent) != nil else { continue }
-                    if let metadata = readContainerMetadata(containerPath: dir), metadata.bundleID == bundleID {
-                        log("patch: worse_query root scan resolved \(bundleID) -> \(dir)")
-                        return dir
+                    if let metadata = readContainerMetadata(containerPath: dir) {
+                        rootMetaOk += 1
+                        if metadata.bundleID == bundleID {
+                            log("patch: worse_query root scan resolved \(bundleID) -> \(dir)")
+                            return dir
+                        }
+                    } else if rootFirstErr == nil {
+                        let p = metadataPath(for: dir)
+                        if let f = fopen(p, "r") {
+                            fclose(f)
+                            rootFirstErr = "fopen ok but plist invalid at \(p)"
+                        } else {
+                            rootFirstErr = "errno=\(errno) (\(String(cString: strerror(errno)))) at \((dir as NSString).lastPathComponent)"
+                        }
                     }
                 }
+                log("patch: worse_query root scan handle=\(rootHandle) metaOk=\(rootMetaOk)/\(dirs.count) | \(rootFirstErr ?? "none")")
+            } else {
+                let errPtr = bad_query_last_error()
+                let err = errPtr != nil ? String(cString: errPtr!) : ""
+                log("patch: worse_query root grant failed handle=\(rootHandle) detail=\(err.isEmpty ? "none" : err)")
             }
         }
 
@@ -595,20 +613,16 @@ enum ContainerStore {
         ]
 
         for metadataPath in possiblePaths {
-            log("patch: trying metadata at \(metadataPath)")
             if let metadata = tryReadMetadataFile(at: metadataPath) {
-                log("patch: found metadata at \(metadataPath): bundleID=\(metadata.bundleID)")
                 return metadata
             }
         }
 
         // Last resort: try to find Info.plist and extract bundle ID
         if let bundleIDFromInfo = extractBundleIDFromContainer(containerPath) {
-            log("patch: extracted bundleID from container: \(bundleIDFromInfo)")
             return ContainerMetadata(bundleID: bundleIDFromInfo, displayName: "")
         }
 
-        log("patch: no metadata found for \(containerPath)")
         return nil
     }
 
