@@ -105,8 +105,8 @@ enum ContainerStore {
     }
 
     static func resolveAppContainerPathByMetadataScan(bundleID: String) -> String? {
-        // iOS < 26: kernel R/W is enough, no need to require full sandbox escape
-        if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess() {
+        // iOS < 26: kernel R/W is enough; iOS 26–27: allow bad_query even if BlobSwap is inactive
+        if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess(), !shouldUseBadQuery {
             log("patch: metadata scan skipped — sandbox access not active")
             return nil
         }
