@@ -1,6 +1,5 @@
 import SwiftUI
 import PhotosUI
-import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -10,12 +9,6 @@ struct SettingsView: View {
     @ObservedObject private var appearance = AppAppearanceSettings.shared
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showShareLogSheet = false
-    @AppStorage(BlobSwapBridge.tokenDefaultsKey) private var blobSwapToken = ""
-    @State private var blobSwapRunning = false
-    @State private var blobSwapActive = BlobSwapBridge.isActive
-    @State private var blobSwapStatusText = ""
-    @State private var showCarrierPicker = false
-    @State private var hasCarrier = BlobSwapBridge.hasCarrier()
     @State private var showDeveloperLogSheet = false
 
     var body: some View {
@@ -28,7 +21,6 @@ struct SettingsView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 16) {
                         profileCard
-                        blobSwapCard
                         appearanceCard
                         languageCard
                         deviceCard
@@ -78,24 +70,6 @@ struct SettingsView: View {
         .sheet(isPresented: $showDeveloperLogSheet) {
             LogView()
         }
-        .fileImporter(
-            isPresented: $showCarrierPicker,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                if let url = urls.first {
-                    let ok = BlobSwapBridge.setCarrierURL(url)
-                    hasCarrier = BlobSwapBridge.hasCarrier()
-                    blobSwapStatusText = ok
-                        ? (language == .english ? "Carrier folder saved — tap Active BlobSwap." : "Đã lưu thư mục Carrier — hãy bấm Active BlobSwap.")
-                        : (language == .english ? "Selected folder has no FileProvider ID; pick a folder under On My iPhone or iCloud Drive." : "Thư mục vừa chọn không có FileProvider ID; hãy chọn thư mục trong 'Trên iPhone' hoặc iCloud Drive.")
-                }
-            case .failure(let err):
-                blobSwapStatusText = err.localizedDescription
-            }
-        }
     }
 
     // MARK: - Cards
@@ -119,198 +93,25 @@ struct SettingsView: View {
 
             Spacer()
 
-            Image(systemName: "qrcode")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(AppTheme.neonMagenta)
-                .frame(width: 40, height: 40)
-                .background(AppTheme.neonMagenta.opacity(0.12), in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    CutCornerRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(AppTheme.neonMagenta.opacity(0.55), lineWidth: 1)
-                )
-                .shadow(color: AppTheme.neonMagenta.opacity(0.45), radius: 8)
+            Button {
+                showDeveloperLogSheet = true
+            } label: {
+                Label("LOG", systemImage: "terminal.fill")
+                    .font(.caption2.weight(.bold).monospaced())
+                    .foregroundStyle(AppTheme.neonCyan)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(AppTheme.neonCyan.opacity(0.12), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(AppTheme.neonCyan.opacity(0.45), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .techCard(glow: AppTheme.neonCyan, opacity: 0.18)
-    }
-
-    // MARK: - BlobSwap Sandbox Activation Card (iOS 17–27.x)
-    private var blobSwapCard: some View {
-        let isReady = blobSwapActive || BlobSwapBridge.isActive
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "bolt.shield.fill")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(isReady ? AppTheme.neonLime : AppTheme.neonCyan)
-                NeonReadout(
-                    text: language == .english ? "BLOBSWAP (IOS 17–27.X)" : "BLOBSWAP (IOS 17–27.X)",
-                    tint: isReady ? AppTheme.neonLime : AppTheme.neonCyan
-                )
-                Spacer()
-                Button {
-                    showDeveloperLogSheet = true
-                } label: {
-                    Label("LOG", systemImage: "terminal.fill")
-                        .font(.caption2.weight(.bold).monospaced())
-                        .foregroundStyle(AppTheme.neonCyan)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.neonCyan.opacity(0.12), in: CutCornerRectangle(cornerRadius: 5))
-                }
-                .buttonStyle(.plain)
-
-                Text(isReady ? "ACTIVE" : (blobSwapRunning ? "RUNNING" : "IDLE"))
-                    .font(.caption2.weight(.bold).monospaced())
-                    .foregroundStyle(isReady ? AppTheme.neonLime : AppTheme.neonCyan)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background((isReady ? AppTheme.neonLime : AppTheme.neonCyan).opacity(0.14), in: CutCornerRectangle(cornerRadius: 5))
-            }
-
-            Button {
-                activateBlobSwap()
-            } label: {
-                HStack(spacing: 10) {
-                    if blobSwapRunning {
-                        ProgressView()
-                            .tint(.black)
-                    } else {
-                        Image(systemName: isReady ? "checkmark.shield.fill" : "bolt.fill")
-                            .font(.system(size: 15, weight: .bold))
-                    }
-                    Text(blobSwapRunning
-                         ? (language == .english ? "Activating BlobSwap..." : "Đang kích hoạt BlobSwap...")
-                         : (isReady
-                            ? (language == .english ? "Sandbox Active" : "Đã kích hoạt Sandbox")
-                            : (language == .english ? "Active BlobSwap" : "Active BlobSwap (iOS 17–27.x)")))
-                        .font(.subheadline.weight(.bold))
-                }
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(isReady ? AppTheme.neonLime : AppTheme.neonCyan, in: CutCornerRectangle(cornerRadius: 10, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(blobSwapRunning || !BlobSwapBridge.isSupportedOS)
-
-            if let profile = BlobSwapBridge.readProvisioningProfile() {
-                HStack(spacing: 8) {
-                    Label(
-                        profile.hasSiriEntitlement ? "Siri: OK" : "Siri: MISSING",
-                        systemImage: profile.hasSiriEntitlement ? "checkmark.circle.fill" : "xmark.circle.fill"
-                    )
-                    .font(.caption2.weight(.bold).monospaced())
-                    .foregroundStyle(profile.hasSiriEntitlement ? AppTheme.neonLime : AppTheme.neonRed)
-
-                    Text(hasCarrier ? "Carrier: OK" : "Carrier: AUTO")
-                        .font(.caption2.weight(.bold).monospaced())
-                        .foregroundStyle(hasCarrier ? AppTheme.neonLime : AppTheme.neonCyan)
-
-                    if !profile.bundleIDMatches && !profile.expectedBundleID.isEmpty {
-                        Text("ID ≠ \(profile.expectedBundleID)")
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(AppTheme.neonAmber)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    } else if !profile.teamName.isEmpty {
-                        Text(profile.teamName)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                }
-            }
-
-            // Nút chọn thư mục On My iPhone làm Carrier dự phòng khi tắt iCloud Drive (giống WQFiles)
-            Button {
-                showCarrierPicker = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "folder.badge.plus")
-                        .font(.caption.weight(.bold))
-                    Text(language == .english
-                         ? "Choose Carrier Folder (On My iPhone)"
-                         : "Chọn thư mục Carrier (Trên iPhone)")
-                        .font(.caption.weight(.semibold))
-                }
-                .foregroundStyle(AppTheme.neonIce)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(AppTheme.neonCyan.opacity(0.09), in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
-                .overlay(
-                    CutCornerRectangle(cornerRadius: 9, style: .continuous)
-                        .strokeBorder(AppTheme.neonCyan.opacity(0.32), lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-
-            if !blobSwapStatusText.isEmpty {
-                Text(blobSwapStatusText)
-                    .font(.caption2)
-                    .foregroundStyle(isReady ? AppTheme.neonLime : AppTheme.neonAmber)
-            }
-
-            if !blobSwapToken.isEmpty {
-                HStack(spacing: 8) {
-                    Text(blobSwapToken)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer()
-                    Button {
-                        UIPasteboard.general.string = blobSwapToken
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.neonCyan)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        BlobSwapBridge.clearToken()
-                        blobSwapToken = ""
-                        blobSwapActive = false
-                        blobSwapStatusText = ""
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.neonRed)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(Color.white.opacity(0.04), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .techCard(glow: isReady ? AppTheme.neonLime : AppTheme.neonCyan, opacity: 0.14)
-    }
-
-    private func activateBlobSwap() {
-        guard !blobSwapRunning else { return }
-        blobSwapRunning = true
-        blobSwapStatusText = ""
-        DispatchQueue.global(qos: .userInitiated).async {
-            let ok = BlobSwapBridge.activate()
-            DispatchQueue.main.async {
-                blobSwapRunning = false
-                blobSwapActive = ok || BlobSwapBridge.isActive
-                blobSwapToken = BlobSwapBridge.savedToken
-                if ok {
-                    appState.exploitStatus = .success(method: "BlobSwap (iOS \(AppInfo.versionTuple.major))")
-                    blobSwapStatusText = language == .english
-                        ? "Active succeeded — sandbox token ready."
-                        : "Active thành công — sandbox token đã sẵn sàng."
-                } else {
-                    blobSwapStatusText = BlobSwapBridge.diagnosticFailureMessage(isEnglish: language == .english)
-                }
-            }
-        }
     }
 
     private func localized(en: String, vi: String, zh: String) -> String {
@@ -657,7 +458,7 @@ struct SettingsView: View {
                 compatibilityRow(label: "iOS 27", value: ExploitSupportPolicy.verifiedIOS27Range)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("iOS 18.7.2–18.7.10 (BlobSwap)")
+                    Text("iOS 18.7.2–18.7.10 (bad_query)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.neonAmber)
                     Text("22H110, 22H120, 22H130, 22H140, 22H150, 22H160, 22H170, 22H180, 22H190")
@@ -667,7 +468,7 @@ struct SettingsView: View {
                 .padding(.top, 2)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("iOS 27.0, 27.0.1 & 27.x (BlobSwap)")
+                    Text("iOS 27.0, 27.0.1 & 27.x (bad_query)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.neonCyan)
                     ForEach(ExploitSupportPolicy.verifiedIOS27Builds, id: \.build) { version in

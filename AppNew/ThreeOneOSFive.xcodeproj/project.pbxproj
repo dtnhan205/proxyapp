@@ -15,8 +15,6 @@
 		3105A206 /* SBX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A026; };
 		3105A207 /* MG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A027; };
 		3105A209 /* bad_query.c in Sources */ = {isa = PBXBuildFile; fileRef = 3105A029; };
-		FF000101 /* blob_swap.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000100; };
-		FF000103 /* bookmark.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000102; };
 		3105A210 /* mcm_bridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105A030; };
 		3105A220 /* kexploit_opa334.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105A080; };
 		3105A221 /* offsets.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105A081; };
@@ -104,10 +102,6 @@
 		3105A026 /* SBX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SBX.swift; sourceTree = "<group>"; };
 		3105A027 /* MG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MG.swift; sourceTree = "<group>"; };
 		3105A029 /* bad_query.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bad_query.c; sourceTree = "<group>"; };
-		FF000100 /* blob_swap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = blob_swap.m; sourceTree = "<group>"; };
-		FF000102 /* bookmark.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = bookmark.m; sourceTree = "<group>"; };
-		FF000104 /* blob_swap.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = blob_swap.h; sourceTree = "<group>"; };
-		FF000105 /* bookmark.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bookmark.h; sourceTree = "<group>"; };
 		3105A030 /* mcm_bridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = mcm_bridge.m; sourceTree = "<group>"; };
 		3105A031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3105A040 /* bad_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bad_query.h; sourceTree = "<group>"; };
@@ -267,10 +261,6 @@
 				3105A041 /* mcm_bridge.h */,
 				3105F100 /* wallpaper_zip.c */,
 				3105F101 /* wallpaper_zip.h */,
-				FF000100 /* blob_swap.m */,
-				FF000104 /* blob_swap.h */,
-				FF000102 /* bookmark.m */,
-				FF000105 /* bookmark.h */,
 			);
 			path = exploit;
 			sourceTree = "<group>";
@@ -520,8 +510,6 @@
 				3105N218,
 				FF000024 /* GrappaHelper.m in Sources */,
 				FF000026 /* RespringHelper.swift in Sources */,
-				FF000101 /* blob_swap.m in Sources */,
-				FF000103 /* bookmark.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

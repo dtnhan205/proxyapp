@@ -105,7 +105,7 @@ enum ContainerStore {
     }
 
     static func resolveAppContainerPathByMetadataScan(bundleID: String) -> String? {
-        // iOS < 26: kernel R/W is enough; iOS 26–27: allow bad_query even if BlobSwap is inactive
+        // iOS < 26: kernel R/W is enough; iOS 26–27: rely on bad_query / mcm_bridge
         if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess(), !shouldUseBadQuery {
             log("patch: metadata scan skipped — sandbox access not active")
             return nil
@@ -629,14 +629,10 @@ enum ContainerStore {
     }
 
     static func grantContainerAccess(_ containerPath: String) -> Int64 {
-        // Khi BlobSwap đã mở quyền sandbox thì không cần gọi bad_query
-        if BlobSwapBridge.isActive {
-            return -1
-        }
         guard shouldUseBadQuery else { return -1 }
         let clean = containerPath.hasSuffix("/") ? String(containerPath.dropLast()) : containerPath
         var pathC = clean.utf8CString.map { Int8($0) }
-        if let appGroup = BlobSwapBridge.primaryAppGroup, !appGroup.isEmpty {
+        if let appGroup = KernelExploit.primaryAppGroup, !appGroup.isEmpty {
             var groupC = appGroup.utf8CString.map { Int8($0) }
             let handle = bad_query(&pathC, true, &groupC, false)
             if handle >= 0 {

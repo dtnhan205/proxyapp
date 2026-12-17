@@ -2,10 +2,10 @@ import Foundation
 
 enum ExploitSupportPolicy {
     static let verifiedIOS16Range = "16.0–16.7.x"
-    static let verifiedIOS17Range = "17.0–17.7.x (BlobSwap)"
-    static let verifiedIOS18Range = "18.0–18.7.x (BlobSwap)"
-    static let verifiedIOS26Range = "26.0–26.x (BlobSwap)"
-    static let verifiedIOS27Range = "27.0–27.x (BlobSwap)"
+    static let verifiedIOS17Range = "17.0–17.7.x"
+    static let verifiedIOS18Range = "18.0–18.7.1"
+    static let verifiedIOS26Range = "26.0–26.7.x (bad_query)"
+    static let verifiedIOS27Range = "27.0–27.x (bad_query)"
 
     static let verifiedIOS18Builds: [(version: String, build: String)] = [
         ("18.7.2", "22H110"),
@@ -69,8 +69,8 @@ enum ExploitSupportPolicy {
             return true
         }
 
-        // iOS 15.0 – 27.x: Hỗ trợ qua BlobSwap / WQHotdog và/hoặc bad_query
-        if major >= 15 && major <= 27 {
+        // iOS 26.0 – 27.x: Hỗ trợ qua bad_query
+        if major == 26 || major == 27 {
             return true
         }
 

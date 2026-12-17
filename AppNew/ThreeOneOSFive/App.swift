@@ -23,7 +23,6 @@ struct ThreeOneOSFiveApp: App {
             AppLog.shared.append("[DIAGNOSTIC] ══════════════════════════════════════════════════════════")
             AppLog.shared.append("[DIAGNOSTIC] 📱 Thiết bị: \(AppInfo.hardwareDisplayName) (\(AppInfo.machineName))")
             AppLog.shared.append("[DIAGNOSTIC] 🍎 iOS: \(AppInfo.osVersion) · Build: \(AppInfo.osBuild)")
-            AppLog.shared.append("[DIAGNOSTIC] 🛡️ BlobSwap: \(BlobSwapBridge.isActive ? "✅ ACTIVE" : "ℹ️ Chưa kích hoạt")")
             AppLog.shared.append("[DIAGNOSTIC] ══════════════════════════════════════════════════════════")
         }
     }
@@ -112,12 +111,6 @@ class AppState: ObservableObject {
             return
         }
 
-        // Thử khôi phục sandbox token BlobSwap (iOS 17–27.x) nếu đã kích hoạt trước đó
-        if BlobSwapBridge.isSupportedOS && BlobSwapBridge.restoreSavedTokenIfNeeded() {
-            exploitStatus = .success(method: "BlobSwap (iOS \(v.major))")
-            return
-        }
-
         guard kernelExploitApplicable else { return }
 
         refreshKernelExploitStatus()
@@ -165,8 +158,7 @@ class AppState: ObservableObject {
             DispatchQueue.main.async {
                 self.kernelExploitRunning = false
                 if ok {
-                    let method = BlobSwapBridge.isActive ? "BlobSwap (iOS \(AppInfo.versionTuple.major))" : "kexploit"
-                    self.exploitStatus = .success(method: method)
+                    self.exploitStatus = .success(method: "kexploit")
                     if KernelExploit.requiresSandboxEscape {
                         log("app: kernel exploit success — sandbox access verified")
                     } else {
