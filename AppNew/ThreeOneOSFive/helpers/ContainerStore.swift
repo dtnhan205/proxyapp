@@ -115,20 +115,29 @@ enum ContainerStore {
             log("patch: metadata scan unavailable — no containers enumerated")
             return nil
         }
-        log("patch: scanning \(dirs.count) containers for \(bundleID)")
+        let appGroup = KernelExploit.primaryAppGroup ?? "nil"
+        let appBundleID = Bundle.main.bundleIdentifier ?? "nil"
+        log("patch: scanning \(dirs.count) containers for \(bundleID) (self=\(appBundleID), appGroup=\(appGroup), badQuery=\(shouldUseBadQuery))")
 
         // Method 1: Try bad_query first
+        var badQuerySuccessCount = 0
+        var badQueryFailCount = 0
+        var metadataNilCount = 0
+        var firstBadQueryFailure: String?
         for dir in dirs {
             guard UUID(uuidString: (dir as NSString).lastPathComponent) != nil else { continue }
 
             let handle = grantContainerAccess(dir)
             if handle >= 0 {
+                badQuerySuccessCount += 1
                 defer { bad_query_release(handle) }
                 if let metadata = readContainerMetadata(containerPath: dir) {
                     if metadata.bundleID == bundleID {
                         log("patch: metadata scan resolved \(bundleID) -> \(dir)")
                         return dir
                     }
+                } else {
+                    metadataNilCount += 1
                 }
             } else if !shouldUseBadQuery {
                 // iOS < 26 (iOS 18.x): bad_query không áp dụng, đọc metadata trực tiếp khi đã escape sandbox
@@ -138,13 +147,25 @@ enum ContainerStore {
                         return dir
                     }
                 }
+            } else {
+                badQueryFailCount += 1
+                if firstBadQueryFailure == nil {
+                    let errPtr = bad_query_last_error()
+                    let err = errPtr != nil ? String(cString: errPtr!) : ""
+                    let uuid = (dir as NSString).lastPathComponent
+                    firstBadQueryFailure = "uuid=\(uuid) handle=\(handle) detail=\(err.isEmpty ? "none" : err)"
+                }
             }
+        }
+
+        if shouldUseBadQuery {
+            log("patch: bad_query summary ok=\(badQuerySuccessCount) fail=\(badQueryFailCount) metaNil=\(metadataNilCount) | \(firstBadQueryFailure ?? "no uuid dirs")")
         }
 
         // Method 2: Try bundle path scan (reverse approach - check UUID from data container)
         log("patch: bad_query scan failed, trying bundle path scan")
         for (rootPath, nested) in applicationBundleRoots {
-            if let containerPath = findContainerViaBundlePath(bundleID: bundleID, rootPath: rootPath, nested: nested) {
+            if let containerPath = findContainerViaBundlePath(bundleID: bundleID, rootPath: rootPath, nested: nested, dataContainers: dirs) {
                 log("patch: bundle path scan resolved \(bundleID) -> \(containerPath)")
                 return containerPath
             }
@@ -155,14 +176,13 @@ enum ContainerStore {
     }
 
     /// Fallback: Find container by scanning bundle paths and extracting UUID from symlinks
-    private static func findContainerViaBundlePath(bundleID: String, rootPath: String, nested: Bool) -> String? {
-        // Enumerate data container UUIDs first
-        let dataContainerUUIDs = enumerateDirectories(path: appDataRoot)
-        log("patch: found \(dataContainerUUIDs.count) data containers, checking for \(bundleID)")
-
-        for dataContainer in dataContainerUUIDs {
+    private static func findContainerViaBundlePath(bundleID: String, rootPath: String, nested: Bool, dataContainers: [String]) -> String? {
+        var checkedCount = 0
+        var emptyNestedCount = 0
+        for dataContainer in dataContainers {
             let uuid = (dataContainer as NSString).lastPathComponent
             guard UUID(uuidString: uuid) != nil else { continue }
+            checkedCount += 1
 
             // Construct potential bundle path from UUID
             let potentialBundlePath = (rootPath as NSString).appendingPathComponent(uuid)
@@ -179,7 +199,8 @@ enum ContainerStore {
 
             // For nested structure
             if nested {
-                let uuidDirContents = enumerateDirectories(path: potentialBundlePath)
+                let uuidDirContents = enumerateDirectories(path: potentialBundlePath, quiet: true)
+                if uuidDirContents.isEmpty { emptyNestedCount += 1 }
                 for subDir in uuidDirContents {
                     let infoPlistPath = (subDir as NSString).appendingPathComponent("Info.plist")
                     if let data = try? Data(contentsOf: URL(fileURLWithPath: infoPlistPath)),
@@ -192,6 +213,7 @@ enum ContainerStore {
                 }
             }
         }
+        log("patch: bundle scan \(rootPath) checked=\(checkedCount) empty=\(emptyNestedCount)")
         return nil
     }
 
@@ -501,7 +523,7 @@ enum ContainerStore {
 
     // MARK: Filesystem discovery
 
-    static func enumerateDirectories(path: String, maxInode: Int64 = 2_000_000) -> [String] {
+    static func enumerateDirectories(path: String, maxInode: Int64 = 2_000_000, quiet: Bool = false) -> [String] {
         let clean = path.hasSuffix("/") ? String(path.dropLast()) : path
         guard clean.hasPrefix("/") else { return [] }
 
@@ -511,15 +533,17 @@ enum ContainerStore {
 
         var pathC = clean.utf8CString.map { Int8($0) }
         guard let result = bad_query_list(&pathC, maxInode) else {
-            log("enumerate: NULL for \(clean)")
+            if !quiet { log("enumerate: NULL for \(clean)") }
             return []
         }
         defer { free(result) }
         let list = String(cString: result).components(separatedBy: "\n").filter { !$0.isEmpty }
-        if !list.isEmpty {
-            log("enumerate: inode fallback for \(clean) -> \(list.count) entries")
-        } else {
-            log("enumerate: FileManager+inode unavailable for \(clean)")
+        if !quiet {
+            if !list.isEmpty {
+                log("enumerate: inode fallback for \(clean) -> \(list.count) entries")
+            } else {
+                log("enumerate: FileManager+inode unavailable for \(clean)")
+            }
         }
         return list
     }
