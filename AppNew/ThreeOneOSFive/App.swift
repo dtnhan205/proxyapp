@@ -165,7 +165,8 @@ class AppState: ObservableObject {
             DispatchQueue.main.async {
                 self.kernelExploitRunning = false
                 if ok {
-                    self.exploitStatus = .success(method: "kexploit")
+                    let method = BlobSwapBridge.isActive ? "BlobSwap (iOS \(AppInfo.versionTuple.major))" : "kexploit"
+                    self.exploitStatus = .success(method: method)
                     if KernelExploit.requiresSandboxEscape {
                         log("app: kernel exploit success — sandbox access verified")
                     } else {
