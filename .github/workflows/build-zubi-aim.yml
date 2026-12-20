@@ -1,0 +1,116 @@
+name: Build ZUBI AIM
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, 'zubi-aim-*']
+    paths:
+      - 'ZUBI_AIM_Source/**'
+      - '.github/workflows/build-zubi-aim.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zubi-aim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ZUBI AIM IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: ZUBI_AIM_Source
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Cache DerivedData
+        uses: actions/cache@v4
+        with:
+          path: |
+            ZUBI_AIM_Source/build/DerivedData
+            ~/Library/Caches/com.apple.dt.Xcode
+          key: ${{ runner.os }}-zubiaim-deriveddata-${{ hashFiles('ZUBI_AIM_Source/AppNew/ThreeOneOSFive.xcodeproj/project.pbxproj', 'ZUBI_AIM_Source/AppNew/ThreeOneOSFive/**/*.swift', 'ZUBI_AIM_Source/AppNew/ThreeOneOSFive/**/*.m', 'ZUBI_AIM_Source/AppNew/ThreeOneOSFive/**/*.c', 'ZUBI_AIM_Source/AppNew/ThreeOneOSFive/**/*.h', 'ZUBI_AIM_Source/AppNew/ThreeOneOSFive/Info.plist') }}
+          restore-keys: |
+            ${{ runner.os }}-zubiaim-deriveddata-
+
+      - name: Generate AppBranding.swift
+        run: |
+          set -euo pipefail
+          python3 tools/gen_branding.py --out-dir AppNew/ThreeOneOSFive/helpers
+
+      - name: Check Vietnamese text encoding
+        run: python3 tools/check_app_text.py
+
+      - name: Test LocalDevVPN detection
+        run: python3 tools/test_localdevvpn_detection.py
+
+      - name: Build archive
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild \
+            -project AppNew/ThreeOneOSFive.xcodeproj \
+            -scheme ZUBIAIM \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ZUBIAIM.xcarchive \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -derivedDataPath build/DerivedData \
+            SWIFT_COMPILATION_MODE=wholemodule \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            SWIFT_EMIT_LOC_STRINGS=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive 2>&1 | tee build/xcodebuild.log
+
+      - name: Ad-hoc sign entitlements and package IPA
+        run: |
+          set -euo pipefail
+          APP="build/ZUBIAIM.xcarchive/Products/Applications/ZUBIAIM.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::Compiled app not found: $APP"
+            exit 1
+          fi
+          codesign --force --sign - --timestamp=none \
+            --entitlements AppNew/ThreeOneOSFive/3105.entitlements \
+            "$APP"
+          codesign -d --entitlements :- "$APP" | grep -q "com.apple.security.application-groups"
+          python3 tools/package_ipa.py
+
+      - name: Inspect compiled executable
+        if: always()
+        run: |
+          APP="build/ZUBIAIM.xcarchive/Products/Applications/ZUBIAIM.app"
+          if [ -d "$APP" ]; then
+            lipo -info "$APP/ZUBIAIM" || true
+            plutil -p "$APP/Info.plist" || true
+          fi
+
+      - name: Upload IPA and build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZUBI-AIM-IPA
+          path: |
+            ZUBI_AIM_Source/build/ZUBI_AIM.ipa
+            ZUBI_AIM_Source/build/build-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZUBI-AIM-build-log
+          path: ZUBI_AIM_Source/build/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
