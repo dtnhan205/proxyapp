@@ -53,10 +53,11 @@ enum IntegrityChecker {
         return nil
     }
 
-    /// Verify bundle ID khớp expected. Trả về `nil` nếu OK.
+    /// Cho phép thay đổi Bundle ID (ví dụ đổi theo chứng chỉ khi ký IPA), chỉ yêu cầu Bundle ID không rỗng.
+    /// Token bản build vẫn được gửi lên server kiểm tra qua `buildToken`.
     static func verifyBundleID(_ id: String) -> String? {
-        if id != expectedBundleID {
-            return "bundleID mismatch"
+        if id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "bundleID empty"
         }
         return nil
     }

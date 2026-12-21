@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showShareLogSheet = false
     @State private var showDeveloperLogSheet = false
+    @State private var hotdogManualStatusText = ""
 
     var body: some View {
         ZStack {
@@ -24,6 +26,7 @@ struct SettingsView: View {
                         appearanceCard
                         languageCard
                         deviceCard
+                        hotdogFallbackCard
                         compatibilityCard
 
                         Text(language.text("settings.supported_versions_footer"))
@@ -443,6 +446,117 @@ struct SettingsView: View {
         .techCard(glow: AppTheme.neonLime, opacity: 0.12)
     }
 
+    private var hotdogFallbackCard: some View {
+        let active = BlobSwapBridge.isActive
+        let mismatch = BlobSwapBridge.bundleMismatchInfo()
+        let isEnglish = language == .english
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                PulsingDot(
+                    color: active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : AppTheme.neonCyan),
+                    size: 6
+                )
+                NeonReadout(
+                    text: "HOTD0G // BLOBSWAP (FALLBACK)",
+                    tint: active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : AppTheme.neonCyan)
+                )
+                Spacer()
+                Text(active ? "ACTIVE" : (mismatch != nil ? "BUNDLE ID" : "STANDBY"))
+                    .font(.caption2.weight(.bold).monospaced())
+                    .foregroundStyle(active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : .secondary))
+            }
+
+            Text(isEnglish
+                 ? "Runs last after kexploit / bad_query when prior methods do not support your iOS or fail."
+                 : "Chỉ kích hoạt sau cùng khi kexploit / bad_query không hỗ trợ iOS hiện tại hoặc thất bại.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            if let mismatch {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(isEnglish ? "Cert Bundle ID:" : "Bundle ID chứng chỉ:")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(mismatch.recommendedBundleID)
+                            .font(.caption.weight(.bold).monospaced())
+                            .foregroundStyle(AppTheme.neonAmber)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    Spacer()
+                    Button {
+                        appState.hotdogBundleMismatch = mismatch
+                    } label: {
+                        Text(isVietnamese ? "Mở Popup Copy" : "Copy Popup")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.black)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(AppTheme.neonAmber, in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(10)
+                .background(AppTheme.neonAmber.opacity(0.08), in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(
+                    CutCornerRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(AppTheme.neonAmber.opacity(0.35), lineWidth: 1)
+                )
+            }
+
+            Button {
+                hotdogManualStatusText = ""
+                appState.activateHotdogManually { ok, mismatchInfo in
+                    if ok {
+                        hotdogManualStatusText = isEnglish
+                            ? "hotd0g (BlobSwap) activated."
+                            : "Đã kích hoạt hotd0g (BlobSwap) thành công."
+                    } else if mismatchInfo == nil {
+                        hotdogManualStatusText = BlobSwapBridge.diagnosticFailureMessage(isEnglish: isEnglish)
+                    }
+                }
+            } label: {
+                HStack {
+                    Spacer()
+                    if appState.kernelExploitRunning {
+                        ProgressView()
+                            .tint(AppTheme.neonCyan)
+                            .scaleEffect(0.8)
+                    } else {
+                        Image(systemName: "bolt.shield.fill")
+                    }
+                    Text(isEnglish ? "Test / Activate hotd0g Fallback" : "Kiểm tra / Bật hotd0g (Dự phòng)")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                }
+                .foregroundStyle(AppTheme.neonCyan)
+                .padding(.vertical, 9)
+                .background(AppTheme.neonCyan.opacity(0.10), in: CutCornerRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(
+                    CutCornerRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(AppTheme.neonCyan.opacity(0.38), lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(appState.kernelExploitRunning)
+
+            if !hotdogManualStatusText.isEmpty {
+                Text(hotdogManualStatusText)
+                    .font(.caption2)
+                    .foregroundStyle(active ? AppTheme.neonLime : AppTheme.neonAmber)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .techCard(glow: active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : AppTheme.neonCyan), opacity: 0.16)
+    }
+
+    private var isVietnamese: Bool {
+        language == .vietnamese
+    }
+
     private var compatibilityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -460,7 +574,7 @@ struct SettingsView: View {
                 compatibilityRow(label: "iOS 27", value: ExploitSupportPolicy.verifiedIOS27Range)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("iOS 18.7.2–18.7.10 (bad_query)")
+                    Text("iOS 18.7.2–18.7.10 (hotd0g)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.neonAmber)
                     Text("22H110, 22H120, 22H130, 22H140, 22H150, 22H160, 22H170, 22H180, 22H190")
@@ -470,7 +584,7 @@ struct SettingsView: View {
                 .padding(.top, 2)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("iOS 27.0, 27.0.1 & 27.x (bad_query)")
+                    Text("iOS 27.0, 27.0.1 & 27.x (bad_query / hotd0g)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.neonCyan)
                     ForEach(ExploitSupportPolicy.verifiedIOS27Builds, id: \.build) { version in

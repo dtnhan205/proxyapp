@@ -78,9 +78,75 @@ enum DevicePatchService {
         return PatchTransaction.latestReceipt(projectID: projectID, backupRoot: backupRoot)
     }
 
+    private enum RestoreAction {
+        case write(data: Data, source: String)
+        case remove(source: String)
+    }
+
+    private static func ruleOriginalsDirectory() -> URL? {
+        guard let root = try? PatchProjectLibrary.backupRootURL() else { return nil }
+        let dir = root.appendingPathComponent("RuleOriginals", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        return dir
+    }
+
+    private static func ruleOriginalFileURL(for rule: PatchRule) -> URL? {
+        ruleOriginalsDirectory()?.appendingPathComponent("\(rule.id.uuidString).orig")
+    }
+
+    private static func ruleAbsentMarkerURL(for rule: PatchRule) -> URL? {
+        ruleOriginalsDirectory()?.appendingPathComponent("\(rule.id.uuidString).absent")
+    }
+
+    static func localOriginalBackupData(for rule: PatchRule) -> Data? {
+        guard let url = ruleOriginalFileURL(for: rule),
+              FileManager.default.fileExists(atPath: url.path) else {
+            return nil
+        }
+        return try? Data(contentsOf: url)
+    }
+
+    static func wasOriginallyAbsent(for rule: PatchRule) -> Bool {
+        guard let url = ruleAbsentMarkerURL(for: rule) else { return false }
+        return FileManager.default.fileExists(atPath: url.path)
+    }
+
+    static func captureLocalOriginalIfNeeded(for rule: PatchRule, at targetFile: URL) {
+        guard rule.originalData == nil else { return }
+        if localOriginalBackupData(for: rule) != nil || wasOriginallyAbsent(for: rule) {
+            return
+        }
+        if FileManager.default.fileExists(atPath: targetFile.path) {
+            if let existing = try? Data(contentsOf: targetFile),
+               existing != rule.replacementData,
+               let backupURL = ruleOriginalFileURL(for: rule) {
+                try? existing.write(to: backupURL, options: [.atomic, .completeFileProtection])
+                AppLog.shared.append("[PATCH] 💾 Đã sao lưu file gốc trên máy (\(existing.count) bytes) cho \(rule.relativePath)")
+            }
+        } else if let absentURL = ruleAbsentMarkerURL(for: rule) {
+            try? Data().write(to: absentURL, options: [.atomic, .completeFileProtection])
+            AppLog.shared.append("[PATCH] 💾 Đánh dấu file mới (chưa từng tồn tại trước patch): \(rule.relativePath)")
+        }
+    }
+
+    private static func resolveRestoreAction(for rule: PatchRule) -> RestoreAction {
+        if let orig = rule.originalData {
+            return .write(data: orig, source: "bundled_original")
+        }
+        if let backup = localOriginalBackupData(for: rule) {
+            return .write(data: backup, source: "local_backup")
+        }
+        if wasOriginallyAbsent(for: rule) || !rule.relativePath.hasSuffix(".bytes") {
+            return .remove(source: "remove_added_or_no_orig")
+        }
+        return .write(data: Data(base64Encoded: Self.neutralPatchBase64) ?? Data(), source: "neutral_fallback")
+    }
+
     /// Toggle a single rule on/off instantly — no full project transaction needed
     /// because both contents (replacement + original) are bundled in the package.
-    /// Bật hoặc tắt hàng loạt rules của một Project trong 1 lần ghi AirTraffic duy nhất (Single-Shot Fast Batch)
+    /// Bật hoặc tắt hàng loạt rules của một Project trong 1 lần ghi duy nhất (Single-Shot Fast Batch)
     static func setProjectRulesState(_ isOn: Bool, project: PatchProject, rules: [PatchRule], fallbackBundleID: String? = nil) throws {
         guard !rules.isEmpty else { throw PatchPackageError.message("Gói patch không có chức năng để ghi.") }
         let bundleIDs = Set(rules.map(\.bundleID))
@@ -121,30 +187,38 @@ enum DevicePatchService {
             var directSuccess = true
             var posixErr: Error?
 
+            var actions: [(rule: PatchRule, targetFile: URL, action: RestoreAction)] = []
             for rule in rules {
-                let dataToWrite: Data
-                if isOn {
-                    dataToWrite = rule.replacementData
-                } else {
-                    if let orig = rule.originalData {
-                        dataToWrite = orig
-                    } else {
-                        if rule.relativePath.hasSuffix(".bytes") {
-                            dataToWrite = Data(base64Encoded: Self.neutralPatchBase64) ?? Data()
-                        } else {
-                            dataToWrite = Data()
-                        }
-                    }
-                }
-
                 let targetFile = try PatchPathValidator.resolveContainedTargetURL(relativePath: rule.relativePath, containerRoot: containerURL)
                 let parentDir = targetFile.deletingLastPathComponent()
 
+                let action: RestoreAction
+                if isOn {
+                    captureLocalOriginalIfNeeded(for: rule, at: targetFile)
+                    action = .write(data: rule.replacementData, source: "replacement")
+                } else {
+                    action = resolveRestoreAction(for: rule)
+                }
+                actions.append((rule: rule, targetFile: targetFile, action: action))
+
                 do {
-                    if !FileManager.default.fileExists(atPath: parentDir.path) {
-                        try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+                    switch action {
+                    case .write(let dataToWrite, let source):
+                        if !FileManager.default.fileExists(atPath: parentDir.path) {
+                            try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+                        }
+                        AppLog.shared.append("[PATCH] 📝 \(rule.relativePath) -> \(source) (\(dataToWrite.count) bytes)")
+                        do {
+                            try PatchTransaction.writeAtomic(dataToWrite, to: targetFile, preservingExistingAttributes: true)
+                        } catch {
+                            try dataToWrite.write(to: targetFile, options: .atomic)
+                        }
+                    case .remove(let source):
+                        AppLog.shared.append("[PATCH] 🗑️ \(rule.relativePath) -> \(source)")
+                        if FileManager.default.fileExists(atPath: targetFile.path) {
+                            try FileManager.default.removeItem(at: targetFile)
+                        }
                     }
-                    try dataToWrite.write(to: targetFile, options: .atomic)
                 } catch {
                     posixErr = error
                     directSuccess = false
@@ -153,18 +227,21 @@ enum DevicePatchService {
             }
 
             if directSuccess {
-                for rule in rules {
-                    let targetFile = try PatchPathValidator.resolveContainedTargetURL(relativePath: rule.relativePath, containerRoot: containerURL)
-                    let expected = isOn
-                        ? rule.replacementData
-                        : (rule.originalData ?? (rule.relativePath.hasSuffix(".bytes")
-                            ? (Data(base64Encoded: Self.neutralPatchBase64) ?? Data())
-                            : Data()))
-                    guard let actual = try? Data(contentsOf: targetFile), actual == expected else {
-                        directSuccess = false
-                        posixErr = PatchPackageError.message("Ghi trực tiếp xong nhưng file game đọc lại không khớp.")
-                        break
+                for entry in actions {
+                    switch entry.action {
+                    case .write(let expected, _):
+                        guard let actual = try? Data(contentsOf: entry.targetFile), actual == expected else {
+                            directSuccess = false
+                            posixErr = PatchPackageError.message("Ghi trực tiếp xong nhưng file game đọc lại không khớp.")
+                            break
+                        }
+                    case .remove:
+                        if FileManager.default.fileExists(atPath: entry.targetFile.path) {
+                            directSuccess = false
+                            posixErr = PatchPackageError.message("Xóa file patch xong nhưng file vẫn còn tồn tại.")
+                        }
                     }
+                    if !directSuccess { break }
                 }
             }
 

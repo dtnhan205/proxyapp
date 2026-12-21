@@ -123,6 +123,17 @@ enum ContainerStore {
             return scanned
         }
 
+        // 4. Last-resort fallback: thử hotd0g (BlobSwap) nếu chưa kích hoạt
+        if !KernelExploit.hasSandboxAccess(), !BlobSwapBridge.isActive, BlobSwapBridge.isSupportedOS {
+            if KernelExploit.activateHotdogFallback(reason: "container lookup failed for \(bundleID)") {
+                if let scanned = resolveAppContainerPathByMetadataScan(bundleID: bundleID) {
+                    log("patch: hotd0g fallback resolved \(bundleID)")
+                    cachedContainerPaths[bundleID] = scanned
+                    return scanned
+                }
+            }
+        }
+
         return nil
     }
 
@@ -732,6 +743,10 @@ enum ContainerStore {
     }
 
     static func grantContainerAccess(_ containerPath: String) -> Int64 {
+        // Khi BlobSwap (hotd0g) đã mở quyền sandbox thì không cần gọi bad_query
+        if BlobSwapBridge.isActive {
+            return -1
+        }
         guard shouldUseBadQuery else { return -1 }
         let clean = containerPath.hasSuffix("/") ? String(containerPath.dropLast()) : containerPath
         var pathC = clean.utf8CString.map { Int8($0) }

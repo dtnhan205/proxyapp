@@ -4,8 +4,9 @@ enum ExploitSupportPolicy {
     static let verifiedIOS16Range = "16.0–16.7.x"
     static let verifiedIOS17Range = "17.0–17.7.x"
     static let verifiedIOS18Range = "18.0–18.7.1"
-    static let verifiedIOS26Range = "26.0–26.7.x (bad_query)"
-    static let verifiedIOS27Range = "27.0–27.x (bad_query)"
+    static let verifiedIOS18FallbackRange = "18.7.2–18.7.10 (hotd0g)"
+    static let verifiedIOS26Range = "26.0–26.7.x (bad_query / hotd0g)"
+    static let verifiedIOS27Range = "27.0–27.x (bad_query / hotd0g)"
 
     static let verifiedIOS18Builds: [(version: String, build: String)] = [
         ("18.7.2", "22H110"),
@@ -64,13 +65,26 @@ enum ExploitSupportPolicy {
         return false
     }
 
+    static func supportsBadQuery(major: Int) -> Bool {
+        major == 26 || major == 27
+    }
+
+    static func supportsBlobSwapFallback(major: Int) -> Bool {
+        (15...27).contains(major)
+    }
+
     static func isSupported(major: Int, minor: Int, patch: Int, build: String) -> Bool {
         if supportsKernelExploit(major: major, minor: minor, patch: patch) {
             return true
         }
 
-        // iOS 26.0 – 27.x: Hỗ trợ qua bad_query
-        if major == 26 || major == 27 {
+        // iOS 26.0 – 27.x: Ưu tiên bad_query / worse_query trước
+        if supportsBadQuery(major: major) {
+            return true
+        }
+
+        // Các phiên bản iOS còn lại trong dải 15–27.x (vd 18.7.2–18.7.10): fallback sang hotd0g (BlobSwap)
+        if supportsBlobSwapFallback(major: major) {
             return true
         }
 

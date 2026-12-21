@@ -450,6 +450,22 @@ struct GamePatchesView: View {
         for (serverID, localID) in remoteMap where assignments[localID] == game.id && !remoteIDsForGame.contains(serverID) {
             if let localUUID = UUID(uuidString: localID),
                let staleItem = store.items.first(where: { $0.id == localUUID }) {
+                if activeProjectStates[localID] == true,
+                   let data = try? PatchProjectLibrary.readPackage(at: staleItem.packageURL),
+                   let decoded = try? (staleItem.summary.isPasswordProtected
+                       ? PatchPackageCodec.decode(data, password: PatchPackageCodec.defaultServerPassword)
+                       : PatchPackageCodec.decode(data, password: nil)) {
+                    let toggleable = decoded.project.rules.filter(\.canToggle)
+                    if !toggleable.isEmpty {
+                        _ = try? DevicePatchService.setProjectRulesState(
+                            false,
+                            project: decoded.project,
+                            rules: toggleable,
+                            fallbackBundleID: game.bundleID
+                        )
+                    }
+                }
+                saveProjectState(id: localUUID, isOn: false)
                 store.delete(staleItem)
             }
             assignments.removeValue(forKey: localID)

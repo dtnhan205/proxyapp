@@ -531,6 +531,20 @@ enum PatchTransaction {
         return leftDepth == rightDepth ? lhs < rhs : leftDepth < rightDepth
     }
 
+    static func writeAtomic(
+        _ data: Data,
+        to target: URL,
+        preservingExistingAttributes: Bool = true,
+        fileManager: FileManager = .default
+    ) throws {
+        try atomicWrite(
+            data,
+            to: target,
+            preservingExistingAttributes: preservingExistingAttributes,
+            fileManager: fileManager
+        )
+    }
+
     private static func atomicWrite(
         _ data: Data,
         to target: URL,
@@ -604,10 +618,13 @@ enum PatchTransaction {
                 try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
             }
             try validateTarget(target, relativePath: rule.relativePath, containerRoot: root, fileManager: fileManager)
+            if rule.originalData == nil {
+                DevicePatchService.captureLocalOriginalIfNeeded(for: rule, at: target)
+            }
             try atomicWrite(rule.replacementData, to: target, preservingExistingAttributes: true, fileManager: fileManager)
             patchLogSuccess("[\(rule.relativePath)] Patch applied")
         } else {
-            if let originalData = rule.originalData {
+            if let originalData = rule.originalData ?? DevicePatchService.localOriginalBackupData(for: rule) {
                 patchLog("[\(rule.relativePath)] Restoring original...")
                 let parentDir = target.deletingLastPathComponent()
                 if !fileManager.fileExists(atPath: parentDir.path) {
@@ -644,8 +661,15 @@ enum PatchTransaction {
             if let originalData = rule.originalData, currentDigest == Data(SHA256.hash(data: originalData)) {
                 return false
             }
+            if let localOrig = DevicePatchService.localOriginalBackupData(for: rule),
+               currentDigest == Data(SHA256.hash(data: localOrig)) {
+                return false
+            }
             return nil
         } else {
+            if DevicePatchService.wasOriginallyAbsent(for: rule) {
+                return false
+            }
             // Target file cannot be read from sandbox or does not exist
             return nil
         }

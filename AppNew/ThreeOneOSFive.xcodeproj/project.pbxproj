@@ -90,6 +90,9 @@
 		FF000020 /* AirliftFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = FF000021 /* AirliftFFI.xcframework */; };
 		FF000024 /* GrappaHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000023 /* GrappaHelper.m */; };
 		FF000026 /* RespringHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000025 /* RespringHelper.swift */; };
+		FF000101 /* blob_swap.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000100 /* blob_swap.m */; };
+		FF000103 /* bookmark.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000102 /* bookmark.m */; };
+		FF000107 /* BlobSwapBundlePopupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000106 /* BlobSwapBundlePopupView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -102,6 +105,10 @@
 		3105A026 /* SBX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SBX.swift; sourceTree = "<group>"; };
 		3105A027 /* MG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MG.swift; sourceTree = "<group>"; };
 		3105A029 /* bad_query.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bad_query.c; sourceTree = "<group>"; };
+		FF000100 /* blob_swap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = blob_swap.m; sourceTree = "<group>"; };
+		FF000102 /* bookmark.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = bookmark.m; sourceTree = "<group>"; };
+		FF000104 /* blob_swap.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = blob_swap.h; sourceTree = "<group>"; };
+		FF000105 /* bookmark.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bookmark.h; sourceTree = "<group>"; };
 		3105A030 /* mcm_bridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = mcm_bridge.m; sourceTree = "<group>"; };
 		3105A031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3105A040 /* bad_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bad_query.h; sourceTree = "<group>"; };
@@ -164,6 +171,7 @@
 		3105F108 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		3105N100 /* GamesHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamesHomeView.swift; sourceTree = "<group>"; };
 		3105N101 /* SupportStatusToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportStatusToast.swift; sourceTree = "<group>"; };
+		FF000106 /* BlobSwapBundlePopupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlobSwapBundlePopupView.swift; sourceTree = "<group>"; };
 		3105N102 /* KeyCountdownFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCountdownFooter.swift; sourceTree = "<group>"; };
 		3105N103 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		3105N104 /* LicenseGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseGateView.swift; sourceTree = "<group>"; };
@@ -261,6 +269,10 @@
 				3105A041 /* mcm_bridge.h */,
 				3105F100 /* wallpaper_zip.c */,
 				3105F101 /* wallpaper_zip.h */,
+				FF000100 /* blob_swap.m */,
+				FF000104 /* blob_swap.h */,
+				FF000102 /* bookmark.m */,
+				FF000105 /* bookmark.h */,
 			);
 			path = exploit;
 			sourceTree = "<group>";
@@ -283,6 +295,7 @@
 				3105F108 /* OnboardingView.swift */,
 				3105N100 /* GamesHomeView.swift */,
 				3105N101 /* SupportStatusToast.swift */,
+				FF000106 /* BlobSwapBundlePopupView.swift */,
 				3105N102 /* KeyCountdownFooter.swift */,
 				3105N103 /* RootView.swift */,
 				3105N104 /* LicenseGateView.swift */,
@@ -510,6 +523,9 @@
 				3105N218,
 				FF000024 /* GrappaHelper.m in Sources */,
 				FF000026 /* RespringHelper.swift in Sources */,
+				FF000101 /* blob_swap.m in Sources */,
+				FF000103 /* bookmark.m in Sources */,
+				FF000107 /* BlobSwapBundlePopupView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

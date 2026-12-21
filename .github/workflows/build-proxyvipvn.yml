@@ -131,12 +131,13 @@ jobs:
           mkdir -p build/ipa/Payload
           cp -r "$APP_DIR" build/ipa/Payload/
 
-          # Ad-hoc sign với 3105.entitlements để nhúng sẵn App Group vào LC_CODE_SIGNATURE
-          # cho bad_query (iOS 26-27.x).
+          # Ad-hoc sign với 3105.entitlements để nhúng sẵn App Group (bad_query)
+          # và Siri entitlement (BlobSwap / hotd0g fallback) vào LC_CODE_SIGNATURE.
           codesign --force --sign - --timestamp=none \
             --entitlements AppNew/ThreeOneOSFive/3105.entitlements \
             build/ipa/Payload/ProxyVipVn.app
           codesign -d --entitlements :- build/ipa/Payload/ProxyVipVn.app | grep -q "com.apple.security.application-groups"
+          codesign -d --entitlements :- build/ipa/Payload/ProxyVipVn.app | grep -q "com.apple.developer.siri"
 
           cd build/ipa
           zip -qr ProxyVipVn.ipa Payload
