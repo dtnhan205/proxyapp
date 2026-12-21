@@ -5,13 +5,6 @@ struct SettingsView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var appState: AppState
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
-    @ObservedObject private var vpnManager = LocalDevVPNManager.shared
-    @ObservedObject private var pairingAdvertiser = RemotePairingAdvertiser.shared
-    @State private var showPairingPromptAlert = false
-    @State private var showPairingSheet = false
-    @State private var showVPNAlert = false
-    @State private var vpnAlertTitle = ""
-    @State private var vpnAlertMessage = ""
     @State private var showShareLogSheet = false
 
     var body: some View {
@@ -24,7 +17,7 @@ struct SettingsView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 16) {
                         profileCard
-                        ios27PairingCard
+                        ios27AccessCard
                         languageCard
                         deviceCard
                         compatibilityCard
@@ -58,31 +51,7 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .onAppear { vpnManager.refreshStatus() }
         .preferredColorScheme(.dark)
-        .alert(vpnAlertTitle, isPresented: $showVPNAlert) {
-            Button("Mở Cài Đặt iPhone") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-            }
-            Button(language.text("common.ok"), role: .cancel) {}
-        } message: {
-            Text(vpnAlertMessage)
-        }
-        .alert("Ghép đôi iOS 27", isPresented: $showPairingPromptAlert) {
-            Button("Huỷ", role: .cancel) {}
-            Button("Bắt đầu") {
-                pairingAdvertiser.startAdvertising()
-                let feedback = UINotificationFeedbackGenerator()
-                feedback.notificationOccurred(.success)
-            }
-        } message: {
-            Text("Trên iPhone: Cài đặt -> Quyền riêng tư & Bảo mật -> Chế độ nhà phát triển -> mục 'Ghép với ZUBI AIM'. Hoặc bạn có thể nhập file pairing (.plist) trong cửa sổ ghép đôi để hoàn tất.")
-        }
-        .sheet(isPresented: $showPairingSheet) {
-            RemotePairingSheetView()
-        }
         .sheet(isPresented: $showShareLogSheet) {
             ShareSheet(activityItems: [AppLog.shared.exportPatchDiagnosticURL()])
         }
@@ -126,7 +95,7 @@ struct SettingsView: View {
     }
 
     // MARK: - iOS 26–27 Access Card (worse_query / App Group)
-    private var ios27PairingCard: some View {
+    private var ios27AccessCard: some View {
         let appGroup = KernelExploit.primaryAppGroup
         let isReady = (appGroup != nil && !(appGroup?.isEmpty ?? true))
 
@@ -203,41 +172,6 @@ struct SettingsView: View {
         )
     }
 
-    private var overallStatusPill: some View {
-        HStack(spacing: 5) {
-            PulsingDot(
-                color: (pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
-                    ? AppTheme.neonLime
-                    : (pairingAdvertiser.hasExistingPairing ? AppTheme.neonCyan : AppTheme.neonAmber),
-                size: 6
-            )
-            Text((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
-                ? "ĐÃ PHÁT HIỆN VPN"
-                : (pairingAdvertiser.hasExistingPairing ? "ĐÃ GHÉP ĐÔI" : "CHƯA SẴN SÀNG"))
-                .font(.caption2.weight(.bold))
-                .foregroundStyle((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
-                    ? AppTheme.neonLime
-                    : (pairingAdvertiser.hasExistingPairing ? AppTheme.neonCyan : AppTheme.neonAmber))
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(
-            ((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
-                ? AppTheme.neonLime
-                : (pairingAdvertiser.hasExistingPairing ? AppTheme.neonCyan : AppTheme.neonAmber)).opacity(0.12),
-            in: CutCornerRectangle(cornerRadius: 4)
-        )
-        .overlay(
-            CutCornerRectangle(cornerRadius: 4)
-                .strokeBorder(
-                    ((pairingAdvertiser.hasExistingPairing && vpnManager.isConnected)
-                        ? AppTheme.neonLime
-                        : (pairingAdvertiser.hasExistingPairing ? AppTheme.neonCyan : AppTheme.neonAmber)).opacity(0.4),
-                    lineWidth: 1
-                )
-        )
-    }
-
     private func statusBox(
         icon: String,
         iconColor: Color,
@@ -273,40 +207,6 @@ struct SettingsView: View {
             CutCornerRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(iconColor.opacity(0.25), lineWidth: 1)
         )
-    }
-
-    private func quickShortcutButton(
-        icon: String,
-        label: String,
-        tint: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(tint)
-
-                Text(label)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.primary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .background(Color.white.opacity(0.04), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(
-                CutCornerRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(tint.opacity(0.35), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func handlePairingTap() {
-        let impact = UIImpactFeedbackGenerator(style: .medium)
-        impact.impactOccurred()
-
-        showPairingSheet = true
     }
 
     private var languageCard: some View {
@@ -412,16 +312,6 @@ struct SettingsView: View {
                 compatibilityRow(label: "iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range)
                 compatibilityRow(label: "iOS 26", value: ExploitSupportPolicy.verifiedIOS26Range)
                 compatibilityRow(label: "iOS 27", value: ExploitSupportPolicy.verifiedIOS27Range)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("iOS 18.7.2–18.7.10 (Pair)")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.neonAmber)
-                    Text("22H110, 22H120, 22H130, 22H140, 22H150, 22H160, 22H170, 22H180, 22H190")
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 2)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("iOS 27.0, 27.0.1 & 27.x (worse_query)")

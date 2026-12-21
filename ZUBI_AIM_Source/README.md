@@ -2,7 +2,7 @@
 
 ![ZUBI AIM icon](branding/ZUBI_AIM_Icon.png)
 
-Phiên bản 1.0.3 (4). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
+Phiên bản 1.0.7 (8). Bản thiết kế lại từ source proxyapp do người dùng cung cấp.
 Giao diện đen graphite, vàng chanh, logo Z mới và khung vuông cắt góc.
 Trang chủ, menu, toggle, màn hình nhập key và các màn phụ dùng chung bộ giao diện.
 
@@ -25,6 +25,13 @@ Luồng máy chủ, xác thực key và chức năng thiết bị theo source g�
 Bundle ID `com.apple.mobile.MobileHouseArrest` được giữ vì luồng hệ thống hiện tại
 phụ thuộc vào ID này. Cài bản này có thể thay thế app gốc trên cùng thiết bị.
 Build thành công không xác nhận key được máy chủ chấp nhận hoặc app chạy trên máy thật.
+
+## iOS 26–27
+
+Đường truy cập iOS 26–27 dùng `worse_query` qua App Group + MCM container lookup,
+theo code PROXY IPA OB56. Bản build này đã bỏ hoàn toàn LocalDevVPN, RemotePairing
+và Airlift tunnel: app không mở VPN, không phát Bonjour, không cần file pairing.
+Chỉ cần ký IPA với entitlement App Group `group.com.proxyvip.shared`.
 
 Icon SVG gốc nằm trong `branding/`. Để tạo lại PNG, cài Pillow rồi chạy
 `python3 tools/make_zubi_assets.py`. Đổi màu và shape trong

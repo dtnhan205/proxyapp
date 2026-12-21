@@ -2,6 +2,18 @@
 
 All notable user-facing changes are documented in this file.
 
+## [1.0.7] - 2026-12-21
+
+### Fixed
+
+- iOS 26–27 access now follows the PROXY IPA OB56 code path: App Group `worse_query` with MCM container lookup, so the game container resolves without a developer tunnel.
+- Removed LocalDevVPN, RemotePairing and Airlift tunnel code, UI, Bonjour/local-network plist keys, framework links and tests from ZUBI AIM. No VPN app or pairing file is required.
+
+### Changed
+
+- Entitlements reduced to the App Group required by `worse_query`.
+- Build version bumped to 1.0.7 (8).
+
 ## [1.0.1] - 2026-08-15
 
 ### Added

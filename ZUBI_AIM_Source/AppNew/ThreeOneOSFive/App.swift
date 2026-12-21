@@ -18,39 +18,11 @@ struct ThreeOneOSFiveApp: App {
         // Kiểm tra toàn vẹn cơ bản khi khởi động
         IntegrityChecker.runStartupChecks()
 
-        // Khởi tạo Grappa dynamic symbol hooking và token generator
-        ALGrappaInit()
-
-        // Kết nối router log từ Rust Airlift / idevice vào nhật ký app
-        al_log_init({ _, msg in
-            guard let msg = msg else { return }
-            let line = String(cString: msg)
-            RemotePairingAdvertiser.shared.log(line)
-        }, nil)
-
         // Ghi lại thông số chẩn đoán chi tiết vào log.txt để phân tích
         Task { @MainActor in
             AppLog.shared.append("[DIAGNOSTIC] ══════════════════════════════════════════════════════════")
             AppLog.shared.append("[DIAGNOSTIC] 📱 Thiết bị: \(AppInfo.hardwareDisplayName) (\(AppInfo.machineName))")
             AppLog.shared.append("[DIAGNOSTIC] 🍎 iOS: \(AppInfo.osVersion) · Build: \(AppInfo.osBuild)")
-            AppLog.shared.append("[DIAGNOSTIC] 🔐 AppGroup: \(KernelExploit.primaryAppGroup ?? "nil") [\(KernelExploit.appGroupSource)]")
-
-            var testLen: Int = 0
-            var testBuf = [UInt8](repeating: 0, count: 512)
-            let directRc = ALGetGrappaToken(1, 0, 1, &testBuf, 512, &testLen, nil, 0)
-            AppLog.shared.append("[DIAGNOSTIC] 🛡️ ALGetGrappaToken trực tiếp: rc=\(directRc), token=\(testLen) bytes")
-
-            let grappaSym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "ALGetGrappaToken")
-            let mainHandle = dlopen(nil, RTLD_NOW)
-            let mainSym = mainHandle != nil ? dlsym(mainHandle, "ALGetGrappaToken") : nil
-
-            if grappaSym != nil {
-                AppLog.shared.append("[DIAGNOSTIC] 🛡️ ALGetGrappaToken dynamic export (RTLD_DEFAULT): ✅ SẴN SÀNG CHO AIRTRAFFIC")
-            } else if mainSym != nil {
-                AppLog.shared.append("[DIAGNOSTIC] 🛡️ ALGetGrappaToken dynamic export (main): ✅ TÌM THẤY TRONG MAIN BUNDLE")
-            } else {
-                AppLog.shared.append("[DIAGNOSTIC] 🛡️ ALGetGrappaToken dynamic export: ⚠️ Chưa tìm thấy qua dlsym")
-            }
             AppLog.shared.append("[DIAGNOSTIC] ══════════════════════════════════════════════════════════")
         }
     }
@@ -72,12 +44,10 @@ struct ThreeOneOSFiveApp: App {
             .environment(\.locale, language.locale)
             .onAppear {
                 appState.detectSupport()
-                LocalDevVPNManager.shared.refreshStatus()
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
                 appState.detectSupport()
-                LocalDevVPNManager.shared.refreshStatus()
             }
         }
     }
@@ -138,32 +108,6 @@ class AppState: ObservableObject {
         unsupportedMessage = supported ? nil : "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
         if let unsupportedMessage {
             exploitStatus = .unsupported(unsupportedMessage)
-            return
-        }
-
-        // iOS 26 – 27: Sử dụng worse_query (App Group Caches swap) / bad_query + MCM path lookup
-        if v.major >= 26 {
-            if let group = KernelExploit.primaryAppGroup, !group.isEmpty {
-                exploitStatus = .success(method: "worse_query (iOS \(v.major))")
-                log("app: iOS \(v.major) ready via worse_query (\(group) [\(KernelExploit.appGroupSource)])")
-            } else if LocalDevVPNBridge.detectVPNInterface().active {
-                let vpn = LocalDevVPNBridge.detectVPNInterface()
-                exploitStatus = .success(method: "LocalDevVPN (\(vpn.interfaceName))")
-            } else {
-                exploitStatus = .success(method: "bad_query (iOS \(v.major))")
-                log("app: iOS \(v.major) warning — no App Group in cert; worse_query requires App Group entitlement")
-            }
-            return
-        }
-
-        // iOS 18.7.2 – 18.7.10: không có kexploit_opa334, dùng Pairing / LocalDevVPN nếu có
-        if LocalDevVPNBridge.isIOS18_7_x {
-            let vpn = LocalDevVPNBridge.detectVPNInterface()
-            if vpn.active {
-                exploitStatus = .success(method: "LocalDevVPN (\(vpn.interfaceName))")
-            } else {
-                exploitStatus = .notStarted
-            }
             return
         }
 

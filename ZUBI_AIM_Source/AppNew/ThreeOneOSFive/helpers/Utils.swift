@@ -149,7 +149,7 @@ class AppLog: ObservableObject {
     func exportPatchDiagnosticURL() -> URL {
         flush()
         let source = (try? String(contentsOf: Self.logFileURL, encoding: .utf8)) ?? ""
-        let tags = ["[PATCH]", "[PATCH ERROR]", "[AIRLIFT]", "[DIAGNOSTIC]", "[PAIRING]", "[VPN]", "[CONTAINER]", "[DOCUMENTS]", "[PROBE]"]
+        let tags = ["[PATCH]", "[PATCH ERROR]", "[DIAGNOSTIC]", "[CONTAINER]", "[DOCUMENTS]", "[PROBE]"]
         let relevant = source.components(separatedBy: .newlines).filter { line in
             tags.contains { line.contains($0) }
         }
@@ -201,18 +201,11 @@ func setupLogCapture() {
                              line.hasPrefix("[CONFIG]") || line.hasPrefix("[INJECT]") || line.hasPrefix("[UNINJECT]") ||
                              line.hasPrefix("[AIM]") || line.hasPrefix("[ESP]") || line.hasPrefix("[COMBAT]") ||
                              line.hasPrefix("[license]") || line.hasPrefix("[token]") ||
-                             line.hasPrefix("[PAIRING]") || line.hasPrefix("[AIRLIFT]") || line.hasPrefix("[VPN]") ||
                              line.localizedCaseInsensitiveContains("kernel") ||
                              line.localizedCaseInsensitiveContains("exploit") ||
                              line.localizedCaseInsensitiveContains("krw") ||
-                             line.localizedCaseInsensitiveContains("airlift") ||
-                             line.localizedCaseInsensitiveContains("rppairing") ||
-                             line.localizedCaseInsensitiveContains("tunnel") ||
-                             line.localizedCaseInsensitiveContains("idevice") ||
-                             line.localizedCaseInsensitiveContains("atc") ||
-                             line.localizedCaseInsensitiveContains("remotexpc") ||
-                             line.localizedCaseInsensitiveContains("pairing") ||
-                             line.localizedCaseInsensitiveContains("books")
+                             line.localizedCaseInsensitiveContains("bad_query") ||
+                             line.localizedCaseInsensitiveContains("worse_query")
 
             if isRelevant {
                 AppLog.shared.append(line)

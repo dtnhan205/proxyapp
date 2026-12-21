@@ -123,15 +123,6 @@ enum ContainerStore {
             return scanned
         }
 
-        // 4. Fallback cuối cho Pairing + LocalDevVPN nếu đã ghép đôi & VPN đang bật
-        if RemotePairingAdvertiser.shared.hasExistingPairing && LocalDevVPNBridge.detectVPNInterface().active {
-            if let vpnPath = LocalDevVPNBridge.resolveContainerPath(bundleID: bundleID) {
-                log("patch: LocalDevVPN bridge resolved \(bundleID) -> \(vpnPath)")
-                cachedContainerPaths[bundleID] = vpnPath
-                return vpnPath
-            }
-        }
-
         return nil
     }
 

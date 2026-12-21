@@ -69,16 +69,10 @@ enum ExploitSupportPolicy {
             return true
         }
 
-        // iOS 26.0 – 27.x: Hỗ trợ qua worse_query / bad_query
+        // iOS 26.0 – 27.x: hỗ trợ qua worse_query / bad_query.
+        // Không còn đường Pairing/Airlift cho iOS 18.7.2–18.7.10.
         if major == 26 || major == 27 {
             return minor >= 0 && patch >= 0
-        }
-
-        // iOS 18.7.2 - 18.7.10: Hỗ trợ qua Pairing / Airlift nếu người dùng tự cấu hình
-        if major == 18 {
-            if minor == 7 && patch >= 2 && patch <= 10 {
-                return true
-            }
         }
 
         return false

@@ -7,8 +7,11 @@ private var IS_LOGGING_DISABLED: Bool {
 }
 
 enum DevicePatchService {
-    /// Runtime toggle - Mặc định luôn bật để thu thập đầy đủ log
-    static var isLoggingEnabled: Bool = false
+    /// Neutral patch placeholder (0 method hook) used when disabling `.bytes` rules without original backup.
+    private static let neutralPatchBase64 = "y6K0DbIZo2ZkSUZpeC5JTEZpeEludGVyZmFjZUJyaWRnZSwgQXNzZW1ibHktQ1NoYXJwLCBWZXJzaW9uPTAuODYuMC41MTgsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49bnVsbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABjSUZpeC5XcmFwcGVyc01hbmFnZXJJbXBsLCBBc3NlbWJseS1DU2hhcnAsIFZlcnNpb249MC44Ni4wLjUxOCwgQ3VsdHVyZT1uZXV0cmFsLCBQdWJsaWNLZXlUb2tlbj1udWxsSywgQXNzZW1ibHktQ1NoYXJwLCBWZXJzaW9uPTAuODYuMC41MTgsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49bnVsbAAAAAAAAAAAAA=="
+
+    /// Runtime toggle - Tự động bật theo PatchLogConfig.isEnabled để thu thập đầy đủ log developer
+    static var isLoggingEnabled: Bool = PatchLogConfig.isEnabled
 
     /// Toggle logging on/off at runtime
     static func toggleLogging() {
@@ -38,40 +41,22 @@ enum DevicePatchService {
         let bundleIDs = orderedBundleIdentifiers(in: project)
         logInfo("Applying project: \(project.name)")
 
-        // Ưu tiên Tier 1: POSIX trực tiếp qua worse_query / bad_query / kexploit
-        do {
-            return try withResolvedContainers(bundleIDs: bundleIDs) { roots in
-                try PatchTransaction.apply(
-                    project: project,
-                    backupRoot: try PatchProjectLibrary.backupRootURL(),
-                    containerResolver: { bundleID in
-                        guard let root = roots[bundleID] else {
-                            logError("App not found: \(bundleID)")
-                            throw PatchPackageError.targetAppUnavailable(bundleID)
-                        }
-                        return root
+        return try withResolvedContainers(bundleIDs: bundleIDs) { roots in
+            try PatchTransaction.apply(
+                project: project,
+                backupRoot: try PatchProjectLibrary.backupRootURL(),
+                containerResolver: { bundleID in
+                    guard let root = roots[bundleID] else {
+                        logError("App not found: \(bundleID)")
+                        throw PatchPackageError.targetAppUnavailable(bundleID)
                     }
-                )
-            }
-        } catch {
-            // Fallback sang Airlift nếu đã ghép đôi & VPN đang hoạt động
-            if RemotePairingAdvertiser.shared.hasExistingPairing && LocalDevVPNBridge.detectVPNInterface().active {
-                try setProjectRulesState(true, project: project, rules: project.rules)
-                return PatchTransactionReceipt(
-                    id: UUID(),
-                    projectID: project.id,
-                    journalURL: URL(string: "airlift://applied")!
-                )
-            }
-            throw error
+                    return root
+                }
+            )
         }
     }
 
     static func restore(receipt: PatchTransactionReceipt) throws {
-        if receipt.journalURL.scheme == "airlift" {
-            // Already handled via rule restore
-            return
-        }
         let bundleIDs = try PatchTransaction.requiredBundleIdentifiers(for: receipt)
         logInfo("Restoring receipt: \(receipt.id.uuidString.prefix(8))...")
         try withResolvedContainers(bundleIDs: bundleIDs) { roots in
@@ -110,24 +95,13 @@ enum DevicePatchService {
         AppLog.shared.append("[PATCH] ⚙️ Khởi động: \(isOn ? "BẬT" : "TẮT") \(rules.count) rules cho \(targetBundleID)")
         logInfo("\(isOn ? "Enabling" : "Disabling") batch \(rules.count) rules for \(targetBundleID)")
 
-        // 1. Kiểm tra trạng thái Pairing & VPN (tùy chọn fallback)
-        let hasPairing = RemotePairingAdvertiser.shared.hasExistingPairing
-        let vpn = LocalDevVPNBridge.detectVPNInterface()
-
-        // 2. Tìm container đường dẫn của game
+        // 1. Tìm container đường dẫn của game
         AppLog.shared.append("[PATCH] 🔍 Đang dò tìm container cho: \(targetBundleID)...")
         var containerPath = ContainerStore.resolveAppContainerPath(bundleID: targetBundleID)
-
-        if containerPath == nil && hasPairing && vpn.active {
-            let pairingPath = RemotePairingAdvertiser.shared.pairingFilePath
-            AppLog.shared.append("[PATCH] 🔍 Dò container cho \(targetBundleID) qua RSD...")
-            containerPath = AirliftBridge.findAppContainerSync(bundleID: targetBundleID, pairingPath: pairingPath, timeoutSeconds: 20.0)
-        }
 
         guard let finalContainer = containerPath, ContainerStore.isApplicationContainerPath(finalContainer) else {
             logError("Target app container unavailable for: \(targetBundleID)")
             AppLog.shared.append("[PATCH] ❌ Không tìm thấy container cho app: \(targetBundleID)")
-            RemotePairingAdvertiser.shared.log("❌ [PATCH] Không có container \(targetBundleID)")
             throw PatchPackageError.message("Không tìm thấy app game (\(targetBundleID)). Hãy mở game ít nhất 1 lần rồi thử lại.")
         }
 
@@ -156,7 +130,7 @@ enum DevicePatchService {
                         dataToWrite = orig
                     } else {
                         if rule.relativePath.hasSuffix(".bytes") {
-                            dataToWrite = Data(base64Encoded: LocalDevVPNBridge.neutralPatchBase64) ?? Data()
+                            dataToWrite = Data(base64Encoded: Self.neutralPatchBase64) ?? Data()
                         } else {
                             dataToWrite = Data()
                         }
@@ -184,7 +158,7 @@ enum DevicePatchService {
                     let expected = isOn
                         ? rule.replacementData
                         : (rule.originalData ?? (rule.relativePath.hasSuffix(".bytes")
-                            ? (Data(base64Encoded: LocalDevVPNBridge.neutralPatchBase64) ?? Data())
+                            ? (Data(base64Encoded: Self.neutralPatchBase64) ?? Data())
                             : Data()))
                     guard let actual = try? Data(contentsOf: targetFile), actual == expected else {
                         directSuccess = false
@@ -231,114 +205,14 @@ enum DevicePatchService {
 
                 logInfo("SUCCESS (Direct POSIX): \(isOn ? "Enabled" : "Disabled") \(rules.count) rules in 1ms")
                 AppLog.shared.append("[PATCH] ⚡ Ghi trực tiếp thành công \(rules.count) rules vào Container (\(targetBundleID))!")
-                RemotePairingAdvertiser.shared.log("⚡ [PATCH] Ghi trực tiếp thành công \(rules.count) rules")
                 return
             } else {
                 let errDetail = posixErr?.localizedDescription ?? "Sandbox chặn ghi chéo container"
-                AppLog.shared.append("[PATCH] ℹ️ Tier 1 không ghi được (\(errDetail)) -> Chuyển sang Tier 2 (Airlift tunnel)")
+                AppLog.shared.append("[PATCH] ℹ️ Tier 1 không ghi được (\(errDetail)) -> Chuyển sang Standard Transaction")
             }
         }
 
-        // --- TIER 2: AIRLIFT / DEVELOPER MODE TUNNEL (Chỉ dùng nếu có Pairing + VPN đang bật) ---
-        if hasPairing && vpn.active {
-            let pairingPath = RemotePairingAdvertiser.shared.pairingFilePath
-            let stagingDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("batch_staging_\(UUID().uuidString)")
-            try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
-            defer { try? FileManager.default.removeItem(at: stagingDir) }
-
-            // 1. Stage tất cả rules vào stagingDir
-            for rule in rules {
-                let dataToWrite: Data
-                if isOn {
-                    dataToWrite = rule.replacementData
-                } else {
-                    if let orig = rule.originalData {
-                        dataToWrite = orig
-                    } else {
-                        if rule.relativePath.hasSuffix(".bytes") {
-                            dataToWrite = Data(base64Encoded: LocalDevVPNBridge.neutralPatchBase64) ?? Data()
-                        } else {
-                            dataToWrite = Data()
-                        }
-                    }
-                }
-
-                let cleanRel = try PatchPathValidator.canonicalRelativePath(rule.relativePath)
-                let stagedFile = try PatchPathValidator.resolveContainedTargetURL(relativePath: cleanRel, containerRoot: stagingDir)
-                try? FileManager.default.createDirectory(at: stagedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try dataToWrite.write(to: stagedFile, options: .atomic)
-                AppLog.shared.append("[PATCH] 📦 Staged: \(cleanRel) (\(dataToWrite.count) bytes)")
-            }
-
-            // 2. Stage Game Session Token kèm theo trong cùng 1 đợt ghi duy nhất
-            let savedKey = LicenseKeyManager.savedKey ?? ""
-            let tokenPayload: [String: Any] = isOn ? [
-                "token": savedKey,
-                "status": "active",
-                "target": targetBundleID,
-                "updated_at": Date().timeIntervalSince1970
-            ] : [
-                "token": "",
-                "status": "deleted",
-                "expired": true
-            ]
-            if let tokenData = try? JSONSerialization.data(withJSONObject: tokenPayload, options: []) {
-                let tokFile = stagingDir.appendingPathComponent("Documents/token.json")
-                try? FileManager.default.createDirectory(at: tokFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? tokenData.write(to: tokFile, options: .atomic)
-
-                let deepTokDir = stagingDir.appendingPathComponent("Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles", isDirectory: true)
-                try? FileManager.default.createDirectory(at: deepTokDir, withIntermediateDirectories: true)
-                try? tokenData.write(to: deepTokDir.appendingPathComponent("token.json"), options: .atomic)
-            }
-
-            AppLog.shared.append("[PATCH] 🚀 Bắt đầu ghi \(rules.count) rules + token qua Airlift tunnel...")
-            AppLog.shared.append("[PATCH] 📂 Đích: \(finalContainer)")
-            AppLog.shared.append("[PATCH] ⏳ Đang đồng bộ AirTraffic (thường mất 10-18 giây)...")
-            AppLog.shared.append("[PATCH] 💡 GỢI Ý: Nếu dừng ở 'batch staging', hãy mở app 'Sách' (Apple Books) để kích hoạt AirTraffic.")
-            RemotePairingAdvertiser.shared.log("🚀 [AIRLIFT] Ghi \(rules.count) files vào \(targetBundleID)...")
-
-            do {
-                try AirliftBridge.writeDirectorySync(
-                    sourceDir: stagingDir.path,
-                    targetDir: finalContainer,
-                    pairingPath: pairingPath,
-                    timeoutSeconds: 40.0
-                )
-                for rule in rules {
-                    UserDefaults.standard.set(isOn, forKey: "patch.rule_state.\(rule.id.uuidString)")
-                }
-                UserDefaults.standard.synchronize()
-                logInfo("SUCCESS (Airlift Batch): \(isOn ? "Enabled" : "Disabled") \(rules.count) rules")
-                AppLog.shared.append("[PATCH] ✅ Airlift ghi thành công \(rules.count) rules!")
-                RemotePairingAdvertiser.shared.log("✅ [AIRLIFT] Ghi thành công \(rules.count) rules")
-                return
-            } catch {
-                let errStr = error.localizedDescription
-                logError("Airlift write failed: \(errStr)")
-                AppLog.shared.append("[PATCH] ❌ Airlift ghi thất bại: \(errStr)")
-                RemotePairingAdvertiser.shared.log("❌ [AIRLIFT] Lỗi: \(errStr)")
-
-                if errStr.contains("ReadyForSync") || errStr.contains("Books") || errStr.contains("iBooks") {
-                    AppLog.shared.append("[PATCH] 💡 HƯỚNG DẪN XỬ LÝ LỖI READYFORSYNC:")
-                    AppLog.shared.append("[PATCH] 1️⃣ Mở App Store, cài đặt app 'Apple Books' (Sách) nếu chưa có.")
-                    AppLog.shared.append("[PATCH] 2️⃣ Mở app 'Sách' lên 1 lần để hệ thống kích hoạt AirTraffic.")
-                    AppLog.shared.append("[PATCH] 3️⃣ Quay lại ZUBI AIM và nhấn patch lại.")
-                    throw PatchPackageError.message("Cần mở app 'Sách' (Apple Books) trên iPhone 1 lần rồi thử bật lại patch.")
-                } else if errStr.contains("Connection refused") || errStr.contains("49152") {
-                    AppLog.shared.append("[PATCH] 💡 HƯỚNG DẪN XỬ LÝ LỖI KẾT NỐI:")
-                    AppLog.shared.append("[PATCH] 1️⃣ Mở app LocalDevVPN và bấm CONNECT (10.7.0.1).")
-                    AppLog.shared.append("[PATCH] 2️⃣ Đảm bảo iPhone đang kết nối cùng mạng Wi-Fi.")
-                    throw PatchPackageError.message("Chưa kết nối RSD tunnel. Hãy mở app LocalDevVPN và bấm CONNECT (10.7.0.1).")
-                } else if errStr.contains("timeout") || (error as NSError).code == 408 {
-                    throw PatchPackageError.message("Quá thời gian kết nối AirTraffic. Hãy kiểm tra VPN và mở app Sách.")
-                } else {
-                    throw PatchPackageError.message("Airlift ghi thất bại: \(errStr)")
-                }
-            }
-        }
-
-        // --- TIER 3: STANDARD CONTAINER TRANSACTION FALLBACK ---
+        // --- TIER 2: STANDARD CONTAINER TRANSACTION FALLBACK ---
         do {
             try withResolvedContainers(bundleIDs: [targetBundleID]) { roots in
                 guard let root = roots[targetBundleID] else {
@@ -368,7 +242,7 @@ enum DevicePatchService {
     /// Read what's currently on disk for this rule and report whether it matches
     /// the replacement (`true`), the original (`false`), or neither (`nil`).
     static func currentRuleState(for rule: PatchRule) -> Bool? {
-        // 1. Kiểm tra trạng thái đã lưu trong UserDefaults (Ưu tiên hàng đầu cho Jailed iOS với Airlift)
+        // 1. Kiểm tra trạng thái đã lưu trong UserDefaults (ưu tiên cho iOS không jailbreak)
         if let saved = UserDefaults.standard.object(forKey: "patch.rule_state.\(rule.id.uuidString)") as? Bool {
             return saved
         }
@@ -385,7 +259,7 @@ enum DevicePatchService {
     }
 
     /// Only a readable target file can confirm that the requested bytes reached the game.
-    /// Airlift's return code alone is a transfer result, not a file readback.
+    /// A transfer return code alone is not a file readback.
     static func verifiedRuleState(for rule: PatchRule) -> Bool? {
         guard let rootPath = ContainerStore.resolveAppContainerPath(bundleID: rule.bundleID),
               ContainerStore.isApplicationContainerPath(rootPath) else { return nil }
@@ -636,35 +510,6 @@ enum DevicePatchService {
                 AppLog.shared.append("[token] ✅ Wrote token.json → DATA/Documents \(bundleID)")
             }
 
-            // 1b. Ghi qua Developer Mode / Airlift tunnel nếu đang có Pairing + VPN
-            if RemotePairingAdvertiser.shared.hasExistingPairing && LocalDevVPNBridge.detectVPNInterface().active {
-                let pairingPath = RemotePairingAdvertiser.shared.pairingFilePath
-                for bundleID in targets {
-                    guard let containerPath = ContainerStore.resolveAppContainerPath(bundleID: bundleID) else { continue }
-                    let stagingDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("token_airlift_\(UUID().uuidString)")
-                    try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
-                    defer { try? FileManager.default.removeItem(at: stagingDir) }
-
-                    let tokenFile = stagingDir.appendingPathComponent("token.json")
-                    try? jsonData.write(to: tokenFile, options: .atomic)
-
-                    let deepTokDir = stagingDir.appendingPathComponent("contentcache/Optional/ios/optionalavatarres/gameassetbundles", isDirectory: true)
-                    try? FileManager.default.createDirectory(at: deepTokDir, withIntermediateDirectories: true)
-                    try? jsonData.write(to: deepTokDir.appendingPathComponent("token.json"), options: .atomic)
-
-                    do {
-                        try await AirliftBridge.writeDirectory(
-                            sourceDir: stagingDir.path,
-                            targetDir: "\(containerPath)/Documents",
-                            pairingPath: pairingPath
-                        )
-                        AppLog.shared.append("[token] ✅ Wrote token.json via Airlift → \(bundleID)")
-                    } catch {
-                        AppLog.shared.append("[token] ⚠️ Airlift token write error: \(error.localizedDescription)")
-                    }
-                }
-            }
-
             // 2. App Group shared container - hoạt động trên NON-JAILBREAK
             let appGroupID = KernelExploit.primaryAppGroup ?? "group.com.proxyvip.shared"
             if let agURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
@@ -709,25 +554,6 @@ enum DevicePatchService {
                 AppLog.shared.append("[token] Deleted token.json from \(bundleID)")
             }
 
-            if RemotePairingAdvertiser.shared.hasExistingPairing && LocalDevVPNBridge.detectVPNInterface().active {
-                let pairingPath = RemotePairingAdvertiser.shared.pairingFilePath
-                let stagingDir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("token_del_\(UUID().uuidString)")
-                try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
-                defer { try? FileManager.default.removeItem(at: stagingDir) }
-
-                let emptyTok = "{\"token\":\"\",\"expired\":true,\"status\":\"deleted\"}".data(using: .utf8) ?? Data()
-                try? emptyTok.write(to: stagingDir.appendingPathComponent("token.json"), options: .atomic)
-
-                let deepTokDir = stagingDir.appendingPathComponent("contentcache/Optional/ios/optionalavatarres/gameassetbundles", isDirectory: true)
-                try? FileManager.default.createDirectory(at: deepTokDir, withIntermediateDirectories: true)
-                try? emptyTok.write(to: deepTokDir.appendingPathComponent("token.json"), options: .atomic)
-
-                _ = try? AirliftBridge.writeDirectorySync(
-                    sourceDir: stagingDir.path,
-                    targetDir: "\(containerPath)/Documents",
-                    pairingPath: pairingPath
-                )
-            }
         }
     }
 }

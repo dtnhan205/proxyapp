@@ -1,5 +1,5 @@
 ZUBI AIM — SOURCE / BUILD
-Phiên bản: 1.0.3 (4)
+Phiên bản: 1.0.7 (8)
 
 Mở AppNew/ThreeOneOSFive.xcodeproj trên macOS, chọn scheme ZUBIAIM.
 Build unsigned: bash tools/build_ipa.sh
@@ -15,6 +15,10 @@ ID này trong luồng kết nối hệ thống. Cài bản này có thể thay t
 Máy chủ/key/build token hiện có được giữ theo source; cần key hợp lệ để vào app.
 Không kèm chứng chỉ hay provisioning profile. IPA cần ký trước khi cài.
 Việc build không xác nhận app chạy trên thiết bị thật hoặc máy chủ chấp nhận key.
+
+iOS 26-27: dùng worse_query (App Group + MCM container lookup) theo PROXY IPA OB56.
+Đã bỏ LocalDevVPN/RemotePairing/Airlift tunnel; không cần VPN hay file pairing.
+Ký IPA với entitlement App Group group.com.proxyvip.shared.
 
 Đây là bản thiết kế lại từ source proxyapp do người dùng cung cấp.
 Ghi công và giấy phép upstream được giữ trong LICENSE và THIRD_PARTY_NOTICES.md.
