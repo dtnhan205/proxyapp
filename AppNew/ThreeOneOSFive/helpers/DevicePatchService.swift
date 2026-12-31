@@ -286,10 +286,10 @@ enum DevicePatchService {
         }
 
         // 2. Kiểm tra trên disk thật nếu có quyền đọc container (TrollStore / Jailbreak)
-        if let diskState = (try? withResolvedContainers(bundleIDs: [rule.bundleID]) { roots -> Bool? in
+        if let wrappedState = try? withResolvedContainers(bundleIDs: [rule.bundleID], operation: { roots -> Bool? in
             guard let root = roots[rule.bundleID] else { return nil }
             return PatchTransaction.currentRuleState(rule: rule, containerRoot: root)
-        }) as? Bool {
+        }), let diskState = wrappedState {
             return diskState
         }
 
