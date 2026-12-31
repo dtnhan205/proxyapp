@@ -35,16 +35,7 @@ struct ThreeOneOSFiveApp: App {
                 TechBackground().ignoresSafeArea()
 
                 RootView()
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .preferredColorScheme(.dark)
-            .tint(AppTheme.accent)
-            .environmentObject(appState)
-            .environmentObject(patchDraftCoordinator)
-            .environmentObject(supportToastModel)
-            .environment(\.appLanguage, language)
-            .environment(\.locale, language.locale)
-            .overlay {
+
                 if let mismatch = appState.hotdogBundleMismatch {
                     BlobSwapBundlePopupView(
                         info: mismatch,
@@ -60,6 +51,14 @@ struct ThreeOneOSFiveApp: App {
                     )
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .preferredColorScheme(.dark)
+            .tint(AppTheme.accent)
+            .environmentObject(appState)
+            .environmentObject(patchDraftCoordinator)
+            .environmentObject(supportToastModel)
+            .environment(\.appLanguage, language)
+            .environment(\.locale, language.locale)
             .onAppear {
                 appState.detectSupport()
             }

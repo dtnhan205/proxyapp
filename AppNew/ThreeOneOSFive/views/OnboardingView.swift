@@ -8,12 +8,12 @@ private enum OnboardingStep: Int, CaseIterable {
 }
 
 struct OnboardingView: View {
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
+    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.vietnamese.rawValue
     @State private var step: OnboardingStep = .language
     @State private var dragOffset: CGFloat = 0
     var onComplete: () -> Void
 
-    private var language: AppLanguage { AppLanguage(rawValue: languageCode) ?? .english }
+    private var language: AppLanguage { AppLanguage(rawValue: languageCode) ?? .vietnamese }
 
     var body: some View {
         ZStack {
