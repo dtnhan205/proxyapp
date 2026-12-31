@@ -105,6 +105,11 @@ enum ContainerStore {
                 cachedContainerPaths[bundleID] = directPath
                 return directPath
             }
+            if BlobSwapBridge.isActive && BlobSwapBridge.grantPath(directPath) {
+                log("patch: MCM path + hotd0g resolved \(bundleID) -> \(directPath)")
+                cachedContainerPaths[bundleID] = directPath
+                return directPath
+            }
             let errPtr = bad_query_last_error()
             let err = errPtr != nil ? String(cString: errPtr!) : ""
             log("patch: MCM path found \(directPath) but grant failed handle=\(handle) detail=\(err.isEmpty ? "none" : err)")
@@ -215,13 +220,26 @@ enum ContainerStore {
                         return dir
                     }
                 }
-            } else if !shouldUseBadQuery {
-                // iOS < 26 (iOS 18.x): bad_query không áp dụng, đọc metadata trực tiếp khi đã escape sandbox
+            } else if BlobSwapBridge.isActive || KernelExploit.hasSandboxAccess() || !shouldUseBadQuery {
+                // Đã có sandbox access (hotd0g / kexploit / iOS < 26): đọc trực tiếp, nếu cần cấp quyền thêm container qua hotd0g
                 if let metadata = readContainerMetadata(containerPath: dir) {
                     if metadata.bundleID == bundleID {
                         log("patch: metadata scan resolved \(bundleID) -> \(dir)")
                         return dir
                     }
+                } else if BlobSwapBridge.isActive, BlobSwapBridge.grantPath(dir) {
+                    if let metadata = readContainerMetadata(containerPath: dir) {
+                        if metadata.bundleID == bundleID {
+                            log("patch: hotd0g container grant resolved \(bundleID) -> \(dir)")
+                            return dir
+                        }
+                    } else if matchesContainerByBundleArtifacts(containerPath: dir, bundleID: bundleID) {
+                        log("patch: hotd0g artifact scan resolved \(bundleID) -> \(dir)")
+                        return dir
+                    }
+                } else if matchesContainerByBundleArtifacts(containerPath: dir, bundleID: bundleID) {
+                    log("patch: artifact scan resolved \(bundleID) -> \(dir)")
+                    return dir
                 }
             } else {
                 badQueryFailCount += 1
@@ -607,6 +625,11 @@ enum ContainerStore {
             return names.map { (clean as NSString).appendingPathComponent($0) }
         }
 
+        if BlobSwapBridge.isActive, BlobSwapBridge.grantPath(clean),
+           let names = try? FileManager.default.contentsOfDirectory(atPath: clean), !names.isEmpty {
+            return names.map { (clean as NSString).appendingPathComponent($0) }
+        }
+
         var pathC = clean.utf8CString.map { Int8($0) }
         guard let result = bad_query_list(&pathC, maxInode) else {
             if !quiet { log("enumerate: NULL for \(clean)") }
@@ -745,6 +768,7 @@ enum ContainerStore {
     static func grantContainerAccess(_ containerPath: String) -> Int64 {
         // Khi BlobSwap (hotd0g) đã mở quyền sandbox thì không cần gọi bad_query
         if BlobSwapBridge.isActive {
+            _ = BlobSwapBridge.grantPath(containerPath)
             return -1
         }
         guard shouldUseBadQuery else { return -1 }
@@ -806,6 +830,23 @@ enum ContainerStore {
         // active the raw read succeeds even when every MCM/bad_query grant
         // is denied; without it the read simply fails and we fall through.
         if let metadata = readContainerMetadata(containerPath: fallback.containerPath) {
+            let bundleID = metadata.bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+            if ContainerBundleCandidateResolver.isValidBundleIdentifier(bundleID),
+               !bundleID.hasPrefix("systemgroup.") {
+                let info = appInfoForBundleID(bundleID) as? [String: Any] ?? [:]
+                let resolvedName = metadata.displayName.isEmpty
+                    ? (info["name"] as? String ?? bundleID)
+                    : metadata.displayName
+                return InstalledApp(
+                    bundleID: bundleID,
+                    name: resolvedName,
+                    containerPath: fallback.containerPath,
+                    version: info["version"] as? String ?? "",
+                    icon: info["icon"] as? UIImage
+                )
+            }
+        } else if BlobSwapBridge.isActive, BlobSwapBridge.grantPath(fallback.containerPath),
+                  let metadata = readContainerMetadata(containerPath: fallback.containerPath) {
             let bundleID = metadata.bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
             if ContainerBundleCandidateResolver.isValidBundleIdentifier(bundleID),
                !bundleID.hasPrefix("systemgroup.") {

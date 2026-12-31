@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -12,6 +13,8 @@ struct SettingsView: View {
     @State private var showShareLogSheet = false
     @State private var showDeveloperLogSheet = false
     @State private var hotdogManualStatusText = ""
+    @State private var showCarrierPicker = false
+    @State private var carrierStatusNonce = 0
 
     var body: some View {
         ZStack {
@@ -72,6 +75,32 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showDeveloperLogSheet) {
             LogView()
+        }
+        .sheet(isPresented: $showCarrierPicker) {
+            HotdogCarrierFolderPicker { url in
+                if let url {
+                    let ok = BlobSwapBridge.setCarrierFolder(url: url)
+                    carrierStatusNonce += 1
+                    if ok {
+                        hotdogManualStatusText = language == .english
+                            ? "Saved On My iPhone carrier folder. Activating hotd0g…"
+                            : "Đã lưu thư mục Carrier Trên iPhone. Đang bật hotd0g…"
+                        appState.activateHotdogManually { activated, mismatchInfo in
+                            if activated {
+                                hotdogManualStatusText = language == .english
+                                    ? "hotd0g activated via On My iPhone carrier."
+                                    : "Đã kích hoạt hotd0g qua Carrier Trên iPhone."
+                            } else if mismatchInfo == nil {
+                                hotdogManualStatusText = BlobSwapBridge.diagnosticFailureMessage(isEnglish: language == .english)
+                            }
+                        }
+                    } else {
+                        hotdogManualStatusText = language == .english
+                            ? "Picked folder has no FileProvider identifier. Pick a folder under 'On My iPhone'."
+                            : "Thư mục vừa chọn không có FileProvider ID. Hãy chọn thư mục trong mục 'Trên iPhone'."
+                    }
+                }
+            }
         }
     }
 
@@ -447,31 +476,145 @@ struct SettingsView: View {
     }
 
     private var hotdogFallbackCard: some View {
+        let _ = carrierStatusNonce
         let active = BlobSwapBridge.isActive
         let mismatch = BlobSwapBridge.bundleMismatchInfo()
+        let hasCarrier = BlobSwapBridge.hasCarrier()
+        let hasSiri = BlobSwapBridge.runtimeHasSiriEntitlement()
+        let hasSavedToken = HotdogTokenVault.hasValidSavedTokenForCurrentBoot()
         let isEnglish = language == .english
+
+        let statusText: String = {
+            if active { return "ACTIVE" }
+            if mismatch != nil { return "BUNDLE ID" }
+            if !hasCarrier { return "CARRIER" }
+            return "STANDBY"
+        }()
+
+        let statusColor: Color = {
+            if active { return AppTheme.neonLime }
+            if mismatch != nil || !hasCarrier { return AppTheme.neonAmber }
+            return AppTheme.neonCyan
+        }()
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                PulsingDot(
-                    color: active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : AppTheme.neonCyan),
-                    size: 6
-                )
+                PulsingDot(color: statusColor, size: 6)
                 NeonReadout(
-                    text: "HOTD0G // BLOBSWAP (FALLBACK)",
-                    tint: active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : AppTheme.neonCyan)
+                    text: "HOTD0G // SANDBOX ENGINE",
+                    tint: statusColor
                 )
                 Spacer()
-                Text(active ? "ACTIVE" : (mismatch != nil ? "BUNDLE ID" : "STANDBY"))
+                Text(statusText)
                     .font(.caption2.weight(.bold).monospaced())
-                    .foregroundStyle(active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : .secondary))
+                    .foregroundStyle(statusColor)
             }
 
-            Text(isEnglish
-                 ? "Runs last after kexploit / bad_query when prior methods do not support your iOS or fail."
-                 : "Chỉ kích hoạt sau cùng khi kexploit / bad_query không hỗ trợ iOS hiện tại hoặc thất bại.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            // Engine mode selector (Auto / Prefer HOTD0G / HOTD0G Only)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(isEnglish ? "Exploit Mode" : "Chế độ khai thác")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 6) {
+                    ForEach(ExploitEngineMode.allCases) { mode in
+                        let isSelected = appState.engineMode == mode
+                        Button {
+                            hotdogManualStatusText = ""
+                            appState.switchEngineMode(mode)
+                        } label: {
+                            Text(mode.title(isEnglish: isEnglish))
+                                .font(.caption2.weight(.bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .foregroundStyle(isSelected ? .black : Color.primary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(
+                                    isSelected ? AppTheme.neonCyan : AppTheme.neonCyan.opacity(0.09),
+                                    in: CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                                )
+                                .overlay(
+                                    CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(AppTheme.neonCyan.opacity(isSelected ? 0.95 : 0.28), lineWidth: 1)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Text(appState.engineMode.summary(isEnglish: isEnglish))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            divider
+
+            // Preflight diagnostics (Siri, App Group, Carrier)
+            VStack(spacing: 6) {
+                HStack {
+                    Text("Siri (VoiceShortcuts)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(hasSiri ? (isEnglish ? "Entitled" : "Có quyền Siri") : (isEnglish ? "Missing" : "Thiếu quyền"))
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundStyle(hasSiri ? AppTheme.neonLime : AppTheme.neonAmber)
+                }
+
+                HStack {
+                    Text("FileProvider Carrier")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(BlobSwapBridge.carrierDisplayName(isEnglish: isEnglish))
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundStyle(hasCarrier ? AppTheme.neonIce : AppTheme.neonAmber)
+                }
+            }
+
+            // On My iPhone Local Setup Carrier Picker
+            HStack(spacing: 8) {
+                Button {
+                    showCarrierPicker = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder.badge.plus")
+                        Text(isEnglish ? "Pick On My iPhone Folder" : "Chọn thư mục Trên iPhone")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(
+                        hasCarrier ? AppTheme.neonIce : AppTheme.neonAmber,
+                        in: CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                    )
+                }
+                .buttonStyle(.plain)
+
+                if BlobSwapBridge.carrierSourceCode() == "picked" {
+                    Button {
+                        BlobSwapBridge.clearCarrier()
+                        carrierStatusNonce += 1
+                        hotdogManualStatusText = isEnglish ? "Carrier bookmark cleared." : "Đã xóa Carrier đã chọn."
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AppTheme.neonRed)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(AppTheme.neonRed.opacity(0.12), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(
+                                CutCornerRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(AppTheme.neonRed.opacity(0.38), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
 
             if let mismatch {
                 HStack(spacing: 8) {
@@ -506,15 +649,23 @@ struct SettingsView: View {
                 )
             }
 
+            // Test Siri + Activate hotd0g button
             Button {
-                hotdogManualStatusText = ""
-                appState.activateHotdogManually { ok, mismatchInfo in
-                    if ok {
-                        hotdogManualStatusText = isEnglish
-                            ? "hotd0g (BlobSwap) activated."
-                            : "Đã kích hoạt hotd0g (BlobSwap) thành công."
-                    } else if mismatchInfo == nil {
-                        hotdogManualStatusText = BlobSwapBridge.diagnosticFailureMessage(isEnglish: isEnglish)
+                hotdogManualStatusText = isEnglish ? "Testing VoiceShortcuts & activating hotd0g…" : "Đang kiểm tra Siri & bật hotd0g…"
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let probe = BlobSwapBridge.probeVoiceShortcuts()
+                    DispatchQueue.main.async {
+                        appState.activateHotdogManually { ok, mismatchInfo in
+                            carrierStatusNonce += 1
+                            if ok {
+                                let tokenCls = BlobSwapBridge.lastTokenClass()
+                                hotdogManualStatusText = isEnglish
+                                    ? "hotd0g active (\(tokenCls), Siri \(probe.status))."
+                                    : "Đã bật hotd0g (\(tokenCls) · Siri \(probe.status))."
+                            } else if mismatchInfo == nil {
+                                hotdogManualStatusText = BlobSwapBridge.diagnosticFailureMessage(isEnglish: isEnglish)
+                            }
+                        }
                     }
                 }
             } label: {
@@ -527,7 +678,7 @@ struct SettingsView: View {
                     } else {
                         Image(systemName: "bolt.shield.fill")
                     }
-                    Text(isEnglish ? "Test / Activate hotd0g Fallback" : "Kiểm tra / Bật hotd0g (Dự phòng)")
+                    Text(isEnglish ? "Test & Activate hotd0g (3-Route)" : "Kiểm tra Siri & Bật hotd0g")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
                 }
@@ -542,15 +693,93 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             .disabled(appState.kernelExploitRunning)
 
+            divider
+
+            // 1-Time Persistent Token Section (Keychain · boot_uuid · Copy/Paste)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(isEnglish ? "1-Time Token (Keychain)" : "Token 1-lần (Keychain)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(hasSavedToken ? (isEnglish ? "Saved (Current Boot)" : "Đã lưu (Phiên boot này)") : (isEnglish ? "None" : "Chưa có"))
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundStyle(hasSavedToken ? AppTheme.neonLime : .secondary)
+                }
+
+                HStack(spacing: 8) {
+                    Button {
+                        if let exported = HotdogTokenVault.exportTokenString(paths: BlobSwapBridge.targetPaths) {
+                            UIPasteboard.general.string = exported
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            carrierStatusNonce += 1
+                            hotdogManualStatusText = isEnglish
+                                ? "Copied hotd0g token to clipboard."
+                                : "Đã sao chép Token hotd0g vào clipboard."
+                        } else {
+                            hotdogManualStatusText = isEnglish
+                                ? "Activate hotd0g first before copying token."
+                                : "Hãy bật hotd0g trước rồi mới sao chép Token."
+                        }
+                    } label: {
+                        Label(isEnglish ? "Copy" : "Copy Token", systemImage: "doc.on.doc")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(AppTheme.neonCyan)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background(AppTheme.neonCyan.opacity(0.10), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(CutCornerRectangle(cornerRadius: 8, style: .continuous).strokeBorder(AppTheme.neonCyan.opacity(0.32), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        let raw = UIPasteboard.general.string ?? ""
+                        let res = HotdogTokenVault.importTokenString(raw, isEnglish: isEnglish)
+                        carrierStatusNonce += 1
+                        hotdogManualStatusText = res.message
+                        if res.ok {
+                            appState.markTokenImported()
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        }
+                    } label: {
+                        Label(isEnglish ? "Paste" : "Dán Token", systemImage: "doc.on.clipboard")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background(AppTheme.neonLime.opacity(0.9), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
+                    if hasSavedToken {
+                        Button {
+                            BlobSwapBridge.clearToken()
+                            carrierStatusNonce += 1
+                            hotdogManualStatusText = isEnglish ? "Cleared saved 1-time token." : "Đã xóa Token 1-lần."
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(AppTheme.neonRed)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(AppTheme.neonRed.opacity(0.10), in: CutCornerRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(CutCornerRectangle(cornerRadius: 8, style: .continuous).strokeBorder(AppTheme.neonRed.opacity(0.35), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
             if !hotdogManualStatusText.isEmpty {
                 Text(hotdogManualStatusText)
                     .font(.caption2)
                     .foregroundStyle(active ? AppTheme.neonLime : AppTheme.neonAmber)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .techCard(glow: active ? AppTheme.neonLime : (mismatch != nil ? AppTheme.neonAmber : AppTheme.neonCyan), opacity: 0.16)
+        .techCard(glow: statusColor, opacity: 0.16)
     }
 
     private var isVietnamese: Bool {
@@ -680,5 +909,38 @@ struct SettingsView: View {
             Int64(version.beta),
             version.build
         )
+    }
+}
+
+struct HotdogCarrierFolderPicker: UIViewControllerRepresentable {
+    var onPick: (URL?) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL?) -> Void
+
+        init(onPick: @escaping (URL?) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            onPick(urls.first)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onPick(nil)
+        }
     }
 }

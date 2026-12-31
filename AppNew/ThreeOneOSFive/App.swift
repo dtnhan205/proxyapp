@@ -8,6 +8,7 @@ struct ThreeOneOSFiveApp: App {
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.vietnamese.rawValue
 
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showMissingCarrierPicker = false
 
     private var language: AppLanguage {
         AppLanguage(rawValue: languageCode) ?? .vietnamese
@@ -66,6 +67,28 @@ struct ThreeOneOSFiveApp: App {
                 guard phase == .active else { return }
                 appState.detectSupport()
             }
+            .alert(
+                language == .english ? "hotd0g Local Setup (Carrier)" : "Thiết lập Carrier hotd0g (Trên iPhone)",
+                isPresented: $appState.hotdogMissingCarrierPrompt
+            ) {
+                Button(language == .english ? "Choose On My iPhone Folder" : "Chọn thư mục Trên iPhone") {
+                    showMissingCarrierPicker = true
+                }
+                Button(language.text("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(
+                    language == .english
+                        ? "iCloud Drive is off and your app folder has no FileProvider bookmark yet. Pick any folder under 'On My iPhone' so hotd0g can run without iCloud."
+                        : "Máy chưa bật iCloud Drive nên thiếu FileProvider carrier. Hãy chọn 1 thư mục bất kỳ trong 'Trên iPhone' (On My iPhone) để bật hotd0g."
+                )
+            }
+            .sheet(isPresented: $showMissingCarrierPicker) {
+                HotdogCarrierFolderPicker { url in
+                    if let url, BlobSwapBridge.setCarrierFolder(url: url) {
+                        appState.activateHotdogManually()
+                    }
+                }
+            }
         }
     }
 }
@@ -75,9 +98,12 @@ class AppState: ObservableObject {
     @Published var unsupportedMessage: String?
     @Published var kernelExploitRunning = false
     @Published var hotdogBundleMismatch: HotdogBundleMismatchInfo? = nil
+    @Published var hotdogMissingCarrierPrompt = false
+    @Published var engineMode: ExploitEngineMode = ExploitEngineMode.current
 
     private var autoRunAttempted = false
     private var hotdogMismatchObserver: NSObjectProtocol?
+    private var hotdogCarrierObserver: NSObjectProtocol?
 
     init() {
         hotdogMismatchObserver = NotificationCenter.default.addObserver(
@@ -89,10 +115,20 @@ class AppState: ObservableObject {
                 self?.hotdogBundleMismatch = info
             }
         }
+        hotdogCarrierObserver = NotificationCenter.default.addObserver(
+            forName: .hotdogFallbackMissingCarrier,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.hotdogMissingCarrierPrompt = true
+        }
     }
 
     deinit {
         if let observer = hotdogMismatchObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = hotdogCarrierObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }
@@ -204,14 +240,74 @@ class AppState: ObservableObject {
               !exploitStatus.isFailed else { return }
 
         let v = AppInfo.versionTuple
+        let currentMode = engineMode
         kernelExploitRunning = true
         exploitStatus = .notStarted
 
-        // 1) Ưu tiên các phương pháp hiện có trước:
-        //    - iOS 16–18.7.1: kexploit_opa334 + sandbox_escape
-        //    - iOS 26–27.x:   bad_query / worse_query
+        // 0) Luôn thử khôi phục 1-time token trong Keychain (nếu chưa reboot) trước — không cần gọi XPC/exploit
+        if BlobSwapBridge.restoreSavedTokenIfNeeded() {
+            kernelExploitRunning = false
+            exploitStatus = .success(method: "hotd0g (Token)")
+            log("app: restored persistent hotd0g 1-time token without XPC")
+            return
+        }
+
+        // Chế độ 1: Thuần HOTD0G (bỏ qua kexploit và bad_query)
+        if currentMode == .hotdogOnly {
+            log("app: engine mode = hotdogOnly — running hotd0g directly (iOS \(v.major).\(v.minor).\(v.patch))...")
+            DispatchQueue.global(qos: .userInitiated).async {
+                self.executeHotdogFallbackOnBackground(
+                    reason: "engine mode hotdogOnly",
+                    failureMethod: "hotd0g"
+                )
+            }
+            return
+        }
+
+        // Chế độ 2: Ưu tiên HOTD0G trước, lỗi mới fallback sang kexploit / bad_query
+        if currentMode == .preferHotdog {
+            log("app: engine mode = preferHotdog — trying hotd0g first (iOS \(v.major).\(v.minor).\(v.patch))...")
+            DispatchQueue.global(qos: .userInitiated).async {
+                if KernelExploit.activateHotdogFallback(reason: "preferHotdog primary") {
+                    DispatchQueue.main.async {
+                        self.kernelExploitRunning = false
+                        self.exploitStatus = .success(method: "hotd0g")
+                        log("app: preferHotdog succeeded via hotd0g")
+                    }
+                    return
+                }
+                if ExploitSupportPolicy.supportsBadQuery(major: v.major) {
+                    let probe = KernelExploit.probeBadQuerySupport()
+                    if probe.supported {
+                        DispatchQueue.main.async {
+                            self.kernelExploitRunning = false
+                            self.exploitStatus = .success(method: "bad_query (iOS \(v.major))")
+                        }
+                        return
+                    }
+                } else if ExploitSupportPolicy.supportsKernelExploit(major: v.major, minor: v.minor, patch: v.patch) {
+                    if KernelExploit.run() {
+                        DispatchQueue.main.async {
+                            self.kernelExploitRunning = false
+                            self.exploitStatus = .success(method: "kexploit")
+                        }
+                        return
+                    }
+                }
+                self.executeHotdogFallbackOnBackground(
+                    reason: "preferHotdog all methods failed",
+                    failureMethod: "hotd0g"
+                )
+            }
+            return
+        }
+
+        // Chế độ 3 (Mặc định): Tự động (giống SONIC)
+        //    - iOS 17.0–18.7.1: kexploit_opa334 -> fallback hotd0g
+        //    - iOS 26–27.x (có App Group): bad_query/worse_query -> fallback hotd0g (kể cả iOS 27.3β2+)
+        //    - iOS 15–16, 18.7.2+, hoặc iOS 26–27 không App Group: chạy thẳng hotd0g
         if ExploitSupportPolicy.supportsKernelExploit(major: v.major, minor: v.minor, patch: v.patch) {
-            log("app: running primary kernel exploit first (iOS \(v.major).\(v.minor).\(v.patch))...")
+            log("app: auto running kernel exploit first (iOS \(v.major).\(v.minor).\(v.patch))...")
             DispatchQueue.global(qos: .userInitiated).async {
                 let ok = KernelExploit.run()
                 if ok {
@@ -223,8 +319,7 @@ class AppState: ObservableObject {
                     return
                 }
 
-                // Sau cùng: kexploit thất bại -> chuyển sang hotd0g (BlobSwap)
-                log("app: primary kexploit failed — falling back to hotd0g (BlobSwap)...")
+                log("app: primary kexploit failed — falling back to hotd0g...")
                 self.executeHotdogFallbackOnBackground(
                     reason: "kexploit_opa334 failed on iOS \(v.major).\(v.minor).\(v.patch)",
                     failureMethod: "kexploit+hotd0g"
@@ -234,37 +329,60 @@ class AppState: ObservableObject {
         }
 
         if ExploitSupportPolicy.supportsBadQuery(major: v.major) {
-            log("app: checking primary bad_query/worse_query first (iOS \(v.major).\(v.minor).\(v.patch))...")
-            DispatchQueue.global(qos: .userInitiated).async {
-                let probe = KernelExploit.probeBadQuerySupport()
-                if probe.supported {
-                    DispatchQueue.main.async {
-                        self.kernelExploitRunning = false
-                        self.exploitStatus = .success(method: "bad_query (iOS \(v.major))")
-                        log("app: primary bad_query verified — \(probe.reason)")
+            if let appGroup = KernelExploit.primaryAppGroup, !appGroup.isEmpty {
+                log("app: auto checking bad_query/worse_query first (iOS \(v.major).\(v.minor).\(v.patch), appGroup=\(appGroup))...")
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let probe = KernelExploit.probeBadQuerySupport()
+                    if probe.supported {
+                        DispatchQueue.main.async {
+                            self.kernelExploitRunning = false
+                            self.exploitStatus = .success(method: "bad_query (iOS \(v.major))")
+                            log("app: primary bad_query verified — \(probe.reason)")
+                        }
+                        return
                     }
-                    return
-                }
 
-                // Sau cùng: bad_query không hỗ trợ / lỗi -> chuyển sang hotd0g (BlobSwap)
-                log("app: primary bad_query unavailable (\(probe.reason)) — switching to hotd0g fallback...")
-                self.executeHotdogFallbackOnBackground(
-                    reason: probe.reason,
-                    failureMethod: "hotd0g (BlobSwap)"
-                )
+                    log("app: worse_query unavailable (\(probe.reason)) — switching to hotd0g...")
+                    self.executeHotdogFallbackOnBackground(
+                        reason: probe.reason,
+                        failureMethod: "hotd0g"
+                    )
+                }
+                return
+            } else {
+                log("app: no App Group on iOS \(v.major).\(v.minor).\(v.patch) — skipping worse_query, running hotd0g directly...")
+                DispatchQueue.global(qos: .userInitiated).async {
+                    self.executeHotdogFallbackOnBackground(
+                        reason: "no App Group for worse_query",
+                        failureMethod: "hotd0g"
+                    )
+                }
+                return
             }
-            return
         }
 
-        // 2) Các phiên bản iOS không nằm trong kexploit / bad_query (vd 18.7.2–18.7.10)
-        //    -> chuyển sang hotd0g (BlobSwap) làm giải pháp sau cùng
-        log("app: prior methods do not support iOS \(v.major).\(v.minor).\(v.patch) — switching to hotd0g fallback...")
+        log("app: iOS \(v.major).\(v.minor).\(v.patch) using hotd0g directly...")
         DispatchQueue.global(qos: .userInitiated).async {
             self.executeHotdogFallbackOnBackground(
-                reason: "iOS \(v.major).\(v.minor).\(v.patch) unsupported by prior methods",
-                failureMethod: "hotd0g (BlobSwap)"
+                reason: "iOS \(v.major).\(v.minor).\(v.patch) direct hotd0g route",
+                failureMethod: "hotd0g"
             )
         }
+    }
+
+    func switchEngineMode(_ mode: ExploitEngineMode, completion: ((Bool) -> Void)? = nil) {
+        engineMode = mode
+        ExploitEngineMode.current = mode
+        autoRunAttempted = true
+        exploitStatus = .notStarted
+        runKernelExploitIfNeeded()
+        completion?(true)
+    }
+
+    func markTokenImported(method: String = "hotd0g (Token)") {
+        exploitStatus = .success(method: method)
+        hotdogBundleMismatch = nil
+        hotdogMissingCarrierPrompt = false
     }
 
     func activateHotdogManually(completion: ((Bool, HotdogBundleMismatchInfo?) -> Void)? = nil) {

@@ -1,12 +1,12 @@
 import Foundation
 
 enum ExploitSupportPolicy {
-    static let verifiedIOS16Range = "16.0–16.7.x"
-    static let verifiedIOS17Range = "17.0–17.7.x"
-    static let verifiedIOS18Range = "18.0–18.7.1"
-    static let verifiedIOS18FallbackRange = "18.7.2–18.7.10 (hotd0g)"
+    static let verifiedIOS16Range = "16.0–16.7.x (hotd0g)"
+    static let verifiedIOS17Range = "17.0–17.7.x (kexploit / hotd0g)"
+    static let verifiedIOS18Range = "18.0–18.7.1 (kexploit / hotd0g)"
+    static let verifiedIOS18FallbackRange = "18.7.2–18.7.10+ (hotd0g)"
     static let verifiedIOS26Range = "26.0–26.7.x (bad_query / hotd0g)"
-    static let verifiedIOS27Range = "27.0–27.x (bad_query / hotd0g)"
+    static let verifiedIOS27Range = "27.0–27.3+ (bad_query / hotd0g)"
 
     static let verifiedIOS18Builds: [(version: String, build: String)] = [
         ("18.7.2", "22H110"),
@@ -47,11 +47,8 @@ enum ExploitSupportPolicy {
         guard minor >= 0, patch >= 0 else { return false }
 
         if major == 16 {
-            // UI hỗ trợ iOS 16.0–16.7.x (theo yêu cầu). Offset kexploit vẫn giữ
-            // nguyên (xem `kexploit/offsets.m`) — chỉ TEXT/UI/policy ở đây.
-            // Thiết bị iOS 16 sẽ được mark "supported" nhưng kernel exploit
-            // thực tế sẽ fail ở runtime cho tới khi bổ sung offset.
-            return minor <= 7
+            // offsets.m chỉ hỗ trợ iOS 17.0–26.0.x -> iOS 16 dùng thẳng hotd0g
+            return false
         }
 
         if major == 17 {

@@ -594,36 +594,36 @@ enum PatchTransaction {
         fileManager: FileManager = .default
     ) throws {
         let root = PatchPathValidator.canonicalFileURL(containerRoot)
-        let target = try PatchPathValidator.resolveContainedTargetURL(relativePath: rule.relativePath, containerRoot: root)
-        patchLogDebug("[\(rule.relativePath)] Target: \(target.path)")
+        let cleanRel = (try? PatchPathValidator.canonicalRelativePath(rule.relativePath)) ?? rule.relativePath
+        let target = try PatchPathValidator.resolveContainedTargetURL(relativePath: cleanRel, containerRoot: root)
+        patchLogDebug("[\(cleanRel)] Target: \(target.path)")
 
         if isOn {
-            patchLog("[\(rule.relativePath)] Enabling patch...")
+            patchLog("[\(cleanRel)] Enabling patch...")
             let parentDir = target.deletingLastPathComponent()
             if !fileManager.fileExists(atPath: parentDir.path) {
                 try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
             }
-            try validateTarget(target, relativePath: rule.relativePath, containerRoot: root, fileManager: fileManager)
+            try validateTarget(target, relativePath: cleanRel, containerRoot: root, fileManager: fileManager)
+            try PatchOriginalBackupStore.captureOriginalIfNeeded(
+                targetURL: target,
+                bundleID: rule.bundleID,
+                relativePath: cleanRel,
+                rule: rule,
+                neutralPatchData: DevicePatchService.neutralPatchFallbackData
+            )
             try atomicWrite(rule.replacementData, to: target, preservingExistingAttributes: true, fileManager: fileManager)
-            patchLogSuccess("[\(rule.relativePath)] Patch applied")
+            patchLogSuccess("[\(cleanRel)] Patch applied")
         } else {
-            if let originalData = rule.originalData {
-                patchLog("[\(rule.relativePath)] Restoring original...")
-                let parentDir = target.deletingLastPathComponent()
-                if !fileManager.fileExists(atPath: parentDir.path) {
-                    try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
-                }
-                try validateTarget(target, relativePath: rule.relativePath, containerRoot: root, fileManager: fileManager)
-                try atomicWrite(originalData, to: target, preservingExistingAttributes: true, fileManager: fileManager)
-                patchLogSuccess("[\(rule.relativePath)] Restored original")
-            } else {
-                // VIP / New file rule: no original file existed on device, so restoring removes the added file
-                patchLog("[\(rule.relativePath)] Restoring: removing new file...")
-                if fileManager.fileExists(atPath: target.path) {
-                    try fileManager.removeItem(at: target)
-                }
-                patchLogSuccess("[\(rule.relativePath)] Removed new file (restored)")
-            }
+            try validateTarget(target, relativePath: cleanRel, containerRoot: root, fileManager: fileManager)
+            try PatchOriginalBackupStore.restoreOriginal(
+                to: target,
+                bundleID: rule.bundleID,
+                relativePath: cleanRel,
+                rule: rule,
+                neutralPatchData: DevicePatchService.neutralPatchFallbackData
+            )
+            patchLogSuccess("[\(cleanRel)] Restored original")
         }
     }
 

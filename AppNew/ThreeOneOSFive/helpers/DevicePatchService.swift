@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // MARK: - Logging Configuration
@@ -9,6 +10,10 @@ private var IS_LOGGING_DISABLED: Bool {
 enum DevicePatchService {
     /// Neutral patch placeholder (0 method hook) used when disabling `.bytes` rules without original backup.
     private static let neutralPatchBase64 = "y6K0DbIZo2ZkSUZpeC5JTEZpeEludGVyZmFjZUJyaWRnZSwgQXNzZW1ibHktQ1NoYXJwLCBWZXJzaW9uPTAuODYuMC41MTgsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49bnVsbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABjSUZpeC5XcmFwcGVyc01hbmFnZXJJbXBsLCBBc3NlbWJseS1DU2hhcnAsIFZlcnNpb249MC44Ni4wLjUxOCwgQ3VsdHVyZT1uZXV0cmFsLCBQdWJsaWNLZXlUb2tlbj1udWxsSywgQXNzZW1ibHktQ1NoYXJwLCBWZXJzaW9uPTAuODYuMC41MTgsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49bnVsbAAAAAAAAAAAAA=="
+
+    static var neutralPatchFallbackData: Data? {
+        Data(base64Encoded: neutralPatchBase64)
+    }
 
     /// Runtime toggle - Tự động bật theo PatchLogConfig.isEnabled để thu thập đầy đủ log developer
     static var isLoggingEnabled: Bool = PatchLogConfig.isEnabled
@@ -128,49 +133,77 @@ enum DevicePatchService {
                     bad_query_release(grantHandle)
                 }
             }
+            if grantHandle < 0 && BlobSwapBridge.isActive {
+                _ = BlobSwapBridge.grantPath(finalContainer)
+            }
 
             let docsURL = URL(fileURLWithPath: finalContainer, isDirectory: true).appendingPathComponent("Documents", isDirectory: true)
+            let neutralData = Data(base64Encoded: Self.neutralPatchBase64)
             var directSuccess = true
             var posixErr: Error?
 
-            for rule in rules {
-                let dataToWrite: Data
-                if isOn {
-                    dataToWrite = rule.replacementData
-                } else {
-                    if let orig = rule.originalData {
-                        dataToWrite = orig
+            func tryWriteAllRules() -> (ok: Bool, err: Error?) {
+                for rule in rules {
+                    let cleanRel = (try? PatchPathValidator.canonicalRelativePath(rule.relativePath)) ?? rule.relativePath
+                    let subPath: String
+                    if cleanRel.hasPrefix("Documents/") {
+                        subPath = String(cleanRel.dropFirst("Documents/".count))
+                    } else if cleanRel == "Documents" {
+                        subPath = rule.replacementFilename
                     } else {
-                        if rule.relativePath.hasSuffix(".bytes") {
-                            dataToWrite = Data(base64Encoded: Self.neutralPatchBase64) ?? Data()
-                        } else {
-                            dataToWrite = Data()
+                        subPath = cleanRel
+                    }
+
+                    let targetFile = docsURL.appendingPathComponent(subPath)
+                    let parentDir = targetFile.deletingLastPathComponent()
+
+                    if isOn {
+                        do {
+                            if !FileManager.default.fileExists(atPath: parentDir.path) {
+                                try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+                            }
+                            try PatchOriginalBackupStore.captureOriginalIfNeeded(
+                                targetURL: targetFile,
+                                bundleID: targetBundleID,
+                                relativePath: cleanRel,
+                                projectID: project.id,
+                                rule: rule,
+                                neutralPatchData: neutralData
+                            )
+                            try rule.replacementData.write(to: targetFile, options: .atomic)
+                        } catch {
+                            return (false, error)
+                        }
+                    } else {
+                        do {
+                            try PatchOriginalBackupStore.restoreOriginal(
+                                to: targetFile,
+                                bundleID: targetBundleID,
+                                relativePath: cleanRel,
+                                projectID: project.id,
+                                rule: rule,
+                                neutralPatchData: neutralData
+                            )
+                        } catch {
+                            return (false, error)
                         }
                     }
                 }
+                return (true, nil)
+            }
 
-                let cleanRel = (try? PatchPathValidator.canonicalRelativePath(rule.relativePath)) ?? rule.relativePath
-                let subPath: String
-                if cleanRel.hasPrefix("Documents/") {
-                    subPath = String(cleanRel.dropFirst("Documents/".count))
-                } else if cleanRel == "Documents" {
-                    subPath = rule.replacementFilename
-                } else {
-                    subPath = cleanRel
-                }
+            let firstAttempt = tryWriteAllRules()
+            directSuccess = firstAttempt.ok
+            posixErr = firstAttempt.err
 
-                let targetFile = docsURL.appendingPathComponent(subPath)
-                let parentDir = targetFile.deletingLastPathComponent()
-
-                do {
-                    if !FileManager.default.fileExists(atPath: parentDir.path) {
-                        try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+            if !directSuccess {
+                // Nếu chưa bật hotd0g hoặc cần grant trực tiếp cho container này -> thử hotd0g rồi ghi lại
+                if BlobSwapBridge.isActive || KernelExploit.activateHotdogFallback(reason: "Tier 1 POSIX retry for \(targetBundleID)") {
+                    if BlobSwapBridge.grantPath(finalContainer) {
+                        let retryAttempt = tryWriteAllRules()
+                        directSuccess = retryAttempt.ok
+                        posixErr = retryAttempt.err
                     }
-                    try dataToWrite.write(to: targetFile, options: .atomic)
-                } catch {
-                    posixErr = error
-                    directSuccess = false
-                    break
                 }
             }
 
@@ -733,5 +766,277 @@ enum DevicePatchService {
                 try? FileManager.default.removeItem(at: fileURL)
             }
         }
+    }
+}
+
+/// Lưu và khôi phục file gốc trong container game theo từng đường dẫn đích (`bundleID + relativePath`),
+/// giúp việc bật/tắt công tắc patch luôn giữ nguyên file gốc ban đầu của game trước khi patch.
+enum PatchOriginalBackupStore {
+    private struct Metadata: Codable {
+        let bundleID: String
+        let relativePath: String
+        let originalExisted: Bool
+        let originalSHA256: String?
+        var activeRuleIDs: [String]
+        var activeProjectIDs: [String]?
+    }
+
+    private static let lock = NSLock()
+    private static let metadataFilename = "meta.json"
+    private static let backupFilename = "original.bin"
+
+    private static func directoryURL(bundleID: String, relativePath: String) -> URL {
+        let keyInput = "\(bundleID)\0\(relativePath)"
+        let keyHex = SHA256.hash(data: Data(keyInput.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return AppPaths.backupsURL
+            .appendingPathComponent("rule_originals", isDirectory: true)
+            .appendingPathComponent(keyHex, isDirectory: true)
+    }
+
+    private static func loadMetadata(in dir: URL) -> Metadata? {
+        let url = dir.appendingPathComponent(metadataFilename)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Metadata.self, from: data)
+    }
+
+    private static func saveMetadata(_ metadata: Metadata, in dir: URL) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let data = try JSONEncoder().encode(metadata)
+        try data.write(to: dir.appendingPathComponent(metadataFilename), options: .atomic)
+    }
+
+    private static func sha256Hex(ofFile url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1_024 * 1_024), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return Data(hasher.finalize()).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func sha256Hex(of data: Data) -> String {
+        Data(SHA256.hash(data: data)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func atomicRestoreCopy(from backupURL: URL, to targetURL: URL, fileManager: FileManager) throws {
+        let parentDir = targetURL.deletingLastPathComponent()
+        if !fileManager.fileExists(atPath: parentDir.path) {
+            try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
+        }
+
+        let stagingURL = parentDir.appendingPathComponent(".3105-restore-\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: stagingURL) }
+
+        try fileManager.copyItem(at: backupURL, to: stagingURL)
+        if let currentAttrs = try? fileManager.attributesOfItem(atPath: targetURL.path) {
+            var retained: [FileAttributeKey: Any] = [:]
+            if let permissions = currentAttrs[.posixPermissions] {
+                retained[.posixPermissions] = permissions
+            }
+            if let protection = currentAttrs[.protectionKey] {
+                retained[.protectionKey] = protection
+            }
+            if !retained.isEmpty {
+                try? fileManager.setAttributes(retained, ofItemAtPath: stagingURL.path)
+            }
+        }
+
+        let handle = try FileHandle(forWritingTo: stagingURL)
+        try handle.synchronize()
+        try handle.close()
+
+        guard rename(stagingURL.path, targetURL.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EACCES)
+        }
+    }
+
+    static func captureOriginalIfNeeded(
+        targetURL: URL,
+        bundleID: String,
+        relativePath: String,
+        projectID: UUID? = nil,
+        rule: PatchRule,
+        neutralPatchData: Data?,
+        fileManager: FileManager = .default
+    ) throws {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let dir = directoryURL(bundleID: bundleID, relativePath: relativePath)
+        let backupURL = dir.appendingPathComponent(backupFilename)
+
+        // Nếu đã có backup hợp lệ cho đường dẫn này (vd bật nhiều patch trùng 1 file),
+        // tuyệt đối không ghi đè bản gốc; chỉ bổ sung rule ID đang dùng.
+        if var existingMeta = loadMetadata(in: dir),
+           (!existingMeta.originalExisted || fileManager.fileExists(atPath: backupURL.path)) {
+            var changed = false
+            if !existingMeta.activeRuleIDs.contains(rule.id.uuidString) {
+                existingMeta.activeRuleIDs.append(rule.id.uuidString)
+                changed = true
+            }
+            if let pid = projectID?.uuidString {
+                var pids = existingMeta.activeProjectIDs ?? []
+                if !pids.contains(pid) {
+                    pids.append(pid)
+                    existingMeta.activeProjectIDs = pids
+                    changed = true
+                }
+            }
+            if changed {
+                try? saveMetadata(existingMeta, in: dir)
+            }
+            return
+        }
+
+        // Kiểm tra tồn tại bằng lstat để phân biệt đúng ENOENT vs EPERM/EACCES
+        var st = stat()
+        let statOK = (lstat(targetURL.path, &st) == 0)
+        if !statOK {
+            let err = errno
+            if err != ENOENT {
+                throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EACCES)
+            }
+            let meta = Metadata(
+                bundleID: bundleID,
+                relativePath: relativePath,
+                originalExisted: false,
+                originalSHA256: nil,
+                activeRuleIDs: [rule.id.uuidString],
+                activeProjectIDs: projectID.map { [$0.uuidString] } ?? []
+            )
+            try saveMetadata(meta, in: dir)
+            AppLog.shared.append("[PATCH] 💾 Đã ghi nhận trước khi patch chưa có file gốc: \(relativePath)")
+            return
+        }
+
+        if (st.st_mode & S_IFMT) == S_IFLNK {
+            throw PatchPackageError.symbolicLinkUnsupported
+        }
+
+        let fileSize = Int64(st.st_size)
+        guard fileSize > 0 else {
+            AppLog.shared.append("[PATCH] ⚠️ Bỏ qua backup vì file hiện tại rỗng (0 byte): \(relativePath)")
+            return
+        }
+
+        let currentDigest = try sha256Hex(ofFile: targetURL)
+        if currentDigest == sha256Hex(of: rule.replacementData) {
+            // Đã là file replacement hiện tại, không lưu đè thành file gốc
+            return
+        }
+        if let neutral = neutralPatchData, currentDigest == sha256Hex(of: neutral) {
+            return
+        }
+
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stagingBackup = dir.appendingPathComponent(".\(backupFilename).tmp-\(UUID().uuidString)")
+        defer { try? fileManager.removeItem(at: stagingBackup) }
+        try fileManager.copyItem(at: targetURL, to: stagingBackup)
+        if fileManager.fileExists(atPath: backupURL.path) {
+            try fileManager.removeItem(at: backupURL)
+        }
+        try fileManager.moveItem(at: stagingBackup, to: backupURL)
+
+        let meta = Metadata(
+            bundleID: bundleID,
+            relativePath: relativePath,
+            originalExisted: true,
+            originalSHA256: currentDigest,
+            activeRuleIDs: [rule.id.uuidString],
+            activeProjectIDs: projectID.map { [$0.uuidString] } ?? []
+        )
+        try saveMetadata(meta, in: dir)
+        AppLog.shared.append("[PATCH] 💾 Đã sao lưu file gốc (\(fileSize) B): \(relativePath)")
+    }
+
+    static func restoreOriginal(
+        to targetURL: URL,
+        bundleID: String,
+        relativePath: String,
+        projectID: UUID? = nil,
+        rule: PatchRule,
+        neutralPatchData: Data?,
+        fileManager: FileManager = .default
+    ) throws {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let dir = directoryURL(bundleID: bundleID, relativePath: relativePath)
+        let backupURL = dir.appendingPathComponent(backupFilename)
+        let meta = loadMetadata(in: dir)
+
+        func clearSiblingRuleStates() {
+            guard let meta else { return }
+            for id in meta.activeRuleIDs where id != rule.id.uuidString {
+                UserDefaults.standard.removeObject(forKey: "patch.rule_state.\(id)")
+            }
+            if let pids = meta.activeProjectIDs,
+               let raw = UserDefaults.standard.string(forKey: "patch.activeProjectStates"),
+               var states = try? JSONDecoder().decode([String: Bool].self, from: Data(raw.utf8)) {
+                var changed = false
+                for pid in pids where pid != projectID?.uuidString {
+                    if states[pid] == true {
+                        states[pid] = false
+                        changed = true
+                    }
+                }
+                if changed, let encoded = try? JSONEncoder().encode(states),
+                   let json = String(data: encoded, encoding: .utf8) {
+                    UserDefaults.standard.set(json, forKey: "patch.activeProjectStates")
+                }
+            }
+        }
+
+        if let meta {
+            if meta.originalExisted, fileManager.fileExists(atPath: backupURL.path) {
+                try atomicRestoreCopy(from: backupURL, to: targetURL, fileManager: fileManager)
+                clearSiblingRuleStates()
+                try? fileManager.removeItem(at: dir)
+                AppLog.shared.append("[PATCH] ♻️ Đã khôi phục nguyên bản file gốc trước khi patch: \(relativePath)")
+                return
+            }
+
+            if !meta.originalExisted {
+                if fileManager.fileExists(atPath: targetURL.path) {
+                    try fileManager.removeItem(at: targetURL)
+                }
+                clearSiblingRuleStates()
+                try? fileManager.removeItem(at: dir)
+                AppLog.shared.append("[PATCH] 🗑️ Đã xóa file patch (trước khi patch không có file gốc): \(relativePath)")
+                return
+            }
+        }
+
+        // Fallback khi không có backup local (vd patch được bật từ phiên bản app trước đó)
+        if let bundledOriginal = rule.originalData {
+            let parentDir = targetURL.deletingLastPathComponent()
+            if !fileManager.fileExists(atPath: parentDir.path) {
+                try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
+            }
+            try bundledOriginal.write(to: targetURL, options: .atomic)
+            try? fileManager.removeItem(at: dir)
+            AppLog.shared.append("[PATCH] ♻️ Đã khôi phục file gốc đóng gói trong .3105: \(relativePath)")
+            return
+        }
+
+        if relativePath.hasSuffix(".bytes"), let neutral = neutralPatchData ?? DevicePatchService.neutralPatchFallbackData {
+            let parentDir = targetURL.deletingLastPathComponent()
+            if !fileManager.fileExists(atPath: parentDir.path) {
+                try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
+            }
+            try neutral.write(to: targetURL, options: .atomic)
+            try? fileManager.removeItem(at: dir)
+            AppLog.shared.append("[PATCH] ♻️ Đã đưa file .bytes về trạng thái trung tính (không có backup): \(relativePath)")
+            return
+        }
+
+        if fileManager.fileExists(atPath: targetURL.path) {
+            try fileManager.removeItem(at: targetURL)
+        }
+        try? fileManager.removeItem(at: dir)
+        AppLog.shared.append("[PATCH] ⚠️ Không có backup file gốc, đã xóa file patch để game tải lại bản sạch: \(relativePath)")
     }
 }

@@ -1156,6 +1156,9 @@ struct FileBrowserView: View {
                     handle = ContainerStore.grantContainerAccess(path)
                     log("filebrowser: traversal grant \(path) -> \(handle)")
                 }
+                if handle < 0 && BlobSwapBridge.isActive {
+                    _ = BlobSwapBridge.grantPath(path)
+                }
             }
             let loadedEntries = ContainerStore.listFiles(at: path)
             DispatchQueue.main.async {

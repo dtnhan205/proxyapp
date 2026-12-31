@@ -641,6 +641,10 @@ struct GamePatchesView: View {
             let capturedFailure = failure
             await MainActor.run {
                 togglingProjectID = nil
+                let refreshedStates = activeProjectStates
+                for other in items where refreshedStates[other.id.uuidString] == false {
+                    projectStates[other.id] = false
+                }
                 projectStates[item.id] = actualState
                 saveProjectState(id: item.id, isOn: actualState)
                 if let capturedFailure {
