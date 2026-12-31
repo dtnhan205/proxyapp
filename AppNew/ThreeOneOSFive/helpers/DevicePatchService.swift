@@ -170,7 +170,10 @@ enum DevicePatchService {
                                 rule: rule,
                                 neutralPatchData: neutralData
                             )
-                            try rule.replacementData.write(to: targetFile, options: .atomic)
+                            try PatchOriginalBackupStore.atomicWritePreservingAttributes(
+                                rule.replacementData,
+                                to: targetFile
+                            )
                         } catch {
                             return (false, error)
                         }
@@ -209,32 +212,6 @@ enum DevicePatchService {
 
             if directSuccess {
                 AppLog.shared.append("[PATCH] ✅ Tier 1 thành công: Ghi trực tiếp \(rules.count) rules trong 1ms!")
-                // Stage Game Session Token
-                let savedKey = LicenseKeyManager.savedKey ?? ""
-                let tokenPayload: [String: Any] = isOn ? [
-                    "token": savedKey,
-                    "status": "active",
-                    "target": targetBundleID,
-                    "updated_at": Date().timeIntervalSince1970
-                ] : [
-                    "token": "",
-                    "status": "deleted",
-                    "expired": true
-                ]
-                if let tokenData = try? JSONSerialization.data(withJSONObject: tokenPayload, options: []) {
-                    try? tokenData.write(to: docsURL.appendingPathComponent("token.json"), options: .atomic)
-                    let deepTokDir = docsURL.appendingPathComponent("contentcache/Optional/ios/optionalavatarres/gameassetbundles", isDirectory: true)
-                    try? FileManager.default.createDirectory(at: deepTokDir, withIntermediateDirectories: true)
-                    try? tokenData.write(to: deepTokDir.appendingPathComponent("token.json"), options: .atomic)
-                }
-
-                // App group
-                if let agURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.proxyvip.shared") {
-                    let tokFile = agURL.appendingPathComponent("token.json")
-                    let savedKey = LicenseKeyManager.savedKey ?? ""
-                    let tokenData = (try? JSONSerialization.data(withJSONObject: ["token": isOn ? savedKey : ""], options: [])) ?? Data()
-                    try? tokenData.write(to: tokFile, options: .atomic)
-                }
 
                 for rule in rules {
                     UserDefaults.standard.set(isOn, forKey: "patch.rule_state.\(rule.id.uuidString)")
@@ -381,9 +358,6 @@ enum DevicePatchService {
             }
         }
 
-        deleteGameSessionToken()
-        cleanAntibanAndTelemetry()
-        startContinuousAntibanLoop()
         patchLog("Auto-restore: done — \(report.transactionsRestored) transaction(s), \(report.rulesReverted) rule(s), \(report.failures.count) failure(s), \(report.skipped) skipped")
         AppLog.shared.append("[license] auto-restore: \(report.transactionsRestored) txn, \(report.rulesReverted) rule(s) reverted across \(report.projectsScanned) project(s)")
         if !report.failures.isEmpty {
@@ -414,357 +388,174 @@ enum DevicePatchService {
         }
         return try operation(roots)
     }
+}
 
-    // MARK: - Game Session Token Management (15 Minutes Sandbox Gate)
+/// Quản lý cache cục bộ cho các file thô gốc được Admin tải lên server (`/api/original-files`).
+/// Khi người dùng Tắt patch mà máy không có bản gốc lưu trước đó (hoặc gói `.3105` không kèm `originalData`),
+/// app lấy đúng file gốc từ đây ghi đè trả lại cho game.
+enum ServerOriginalFileStore {
+    private static let lock = NSLock()
+    private static let indexFilename = "index.json"
 
-    static let supportedGameBundleIDs = [
-        "com.dts.freefireth",
-        "com.dts.freefiremax"
-    ]
+    private static var rootURL: URL {
+        AppPaths.backupsURL.appendingPathComponent("server_originals", isDirectory: true)
+    }
 
-    /// Ghi đè file token.json vào Documents của Free Fire (TH & MAX)
-    /// Hạn sử dụng 15 phút, menu game sẽ đọc và xóa ngay sau khi verify thành công.
-    /// Gửi Key + HWID lên Server https://serveripa.proxyvip.click/api/keys/session-token
-    /// Server xác thực, lưu MongoDB, cấp Chữ Ký Số + TokenSeed 32-bit (chống crack HEX)
-    /// Ghi đè file token.json vào Documents của Free Fire (TH & MAX), hạn 15 phút.
-    /// Ghi token.json ra 4 vị trí ưu tiên:
-    ///   1. Container Documents của game (trực tiếp)
-    ///   2. App Group shared container → game đọc được trên NON-JAILBREAK
-    ///   3. Downloads folder → hiện trong Files app "Tải về"
-    ///   4. Documents của ProxyApp → hiện trong Files app "On My iPhone → ProxyApp"
-    /// Ghi token.json ra 5 vị trí - ưu tiên BUNDLE container (Data/Raw) nơi game thực sự đọc
-    ///   0. BUNDLE container: FreeFire.app/Data/Raw/ và FreeFire.app/Data/ (ưu tiên cao nhất)
-    ///   1. DATA container Documents của game
-    ///   2. App Group shared container → non-jailbreak
-    ///   3. Downloads folder → Files app "Tải về"
-    ///   4. Documents của ProxyApp → Files app "On My iPhone"
-    static func writeGameSessionToken(targetBundleID: String? = nil) async {
-        let targets = targetBundleID != nil ? [targetBundleID!] : supportedGameBundleIDs
-        guard let key = LicenseStore.shared.savedKey, !key.isEmpty else { return }
-        let serial = DeviceIdentity.serial()
+    private static var indexURL: URL {
+        rootURL.appendingPathComponent(indexFilename)
+    }
+
+    private static func fileURL(for item: RemoteOriginalFileSummary) -> URL {
+        rootURL.appendingPathComponent("\(item.id).bin")
+    }
+
+    private static func normalized(_ path: String) -> String {
+        path.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+            .replacingOccurrences(of: "\\", with: "/")
+    }
+
+    private static func loadIndex() -> [RemoteOriginalFileSummary] {
+        guard let data = try? Data(contentsOf: indexURL),
+              let items = try? JSONDecoder().decode([RemoteOriginalFileSummary].self, from: data) else {
+            return []
+        }
+        return items
+    }
+
+    private static func saveIndex(_ items: [RemoteOriginalFileSummary]) {
+        try? FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(items) {
+            try? data.write(to: indexURL, options: .atomic)
+        }
+    }
+
+    private static func sha256Hex(ofFile url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try? handle.read(upToCount: 1_024 * 1_024), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return Data(hasher.finalize()).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func bestMatch(
+        forBundleID bundleID: String,
+        relativePath: String,
+        in items: [RemoteOriginalFileSummary]
+    ) -> RemoteOriginalFileSummary? {
+        let normRel = normalized(relativePath)
+        let leaf = (normRel as NSString).lastPathComponent
+        let cleanBundle = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // 1. Khớp chính xác bundleID + relativePath
+        if let exact = items.first(where: {
+            !$0.relativePath.isEmpty &&
+            $0.bundleID == cleanBundle &&
+            normalized($0.relativePath) == normRel
+        }) {
+            return exact
+        }
+
+        // 2. Khớp relativePath dùng chung (bundleID rỗng)
+        if let sharedRel = items.first(where: {
+            !$0.relativePath.isEmpty &&
+            $0.bundleID.isEmpty &&
+            normalized($0.relativePath) == normRel
+        }) {
+            return sharedRel
+        }
+
+        // 3. Khớp bundleID + tên file (khi admin up file thô gốc không nhập full relativePath)
+        if !leaf.isEmpty, let byBundleFile = items.first(where: {
+            $0.bundleID == cleanBundle && $0.fileName == leaf
+        }) {
+            return byBundleFile
+        }
+
+        // 4. Khớp tên file trên mọi bundle (vd FreeFire TH vs MAX dùng chung file tài nguyên)
+        if !leaf.isEmpty, let byFile = items.first(where: { $0.fileName == leaf }) {
+            return byFile
+        }
+
+        return nil
+    }
+
+    static func cachedFileURL(bundleID: String, relativePath: String) -> URL? {
+        lock.lock()
+        let items = loadIndex()
+        lock.unlock()
+
+        guard let match = bestMatch(forBundleID: bundleID, relativePath: relativePath, in: items) else {
+            return nil
+        }
+        let target = fileURL(for: match)
+        guard FileManager.default.fileExists(atPath: target.path) else {
+            return nil
+        }
+        return target
+    }
+
+    static func syncOriginals(bundleID: String? = nil) async {
+        guard let items = try? await PatchHubService.fetchOriginalFiles() else { return }
+        lock.lock()
+        saveIndex(items)
+        lock.unlock()
+
+        let targets: [RemoteOriginalFileSummary]
+        if let bundleID, !bundleID.isEmpty {
+            targets = items.filter { $0.bundleID.isEmpty || $0.bundleID == bundleID }
+        } else {
+            targets = items
+        }
+
+        for item in targets {
+            await cacheIfNeeded(item)
+        }
+    }
+
+    static func ensureCachedOriginals(for rules: [PatchRule], targetBundleID: String) async {
+        guard let items = try? await PatchHubService.fetchOriginalFiles() else { return }
+        lock.lock()
+        saveIndex(items)
+        lock.unlock()
+
+        var seenIDs = Set<String>()
+        for rule in rules {
+            let cleanRel = (try? PatchPathValidator.canonicalRelativePath(rule.relativePath)) ?? rule.relativePath
+            let bid = rule.bundleID.isEmpty ? targetBundleID : rule.bundleID
+            guard let match = bestMatch(forBundleID: bid, relativePath: cleanRel, in: items)
+                    ?? bestMatch(forBundleID: targetBundleID, relativePath: cleanRel, in: items) else {
+                continue
+            }
+            if seenIDs.insert(match.id).inserted {
+                await cacheIfNeeded(match)
+            }
+        }
+    }
+
+    private static func cacheIfNeeded(_ item: RemoteOriginalFileSummary) async {
+        let dest = fileURL(for: item)
+        if FileManager.default.fileExists(atPath: dest.path),
+           !item.sha256.isEmpty,
+           sha256Hex(ofFile: dest) == item.sha256.lowercased() {
+            return
+        }
 
         do {
-            let session = try await PatchHubService.requestGameSessionToken(
-                key: key,
-                deviceSerial: serial,
-                bundleID: targetBundleID ?? "com.dts.freefireth"
-            )
-            guard let token = session.token,
-                  let signature = session.signature,
-                  let timestamp = session.timestamp,
-                  let tokenSeed = session.tokenSeed else {
-                return
+            let tempURL = try await PatchHubService.downloadOriginalFile(item)
+            defer { try? FileManager.default.removeItem(at: tempURL) }
+            try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+            let staging = rootURL.appendingPathComponent(".\(item.id).tmp-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: staging) }
+            try FileManager.default.moveItem(at: tempURL, to: staging)
+            if FileManager.default.fileExists(atPath: dest.path) {
+                try? FileManager.default.removeItem(at: dest)
             }
-
-            let jsonPayload: [String: Any] = [
-                "token": token,
-                "key": key,
-                "hwid": serial,
-                "timestamp": timestamp,
-                "signature": signature,
-                "tokenSeed": tokenSeed
-            ]
-
-            guard let jsonData = try? JSONSerialization.data(withJSONObject: jsonPayload, options: [.prettyPrinted]) else {
-                return
-            }
-
-            // 0. BUNDLE container - ưu tiên cao nhất vì đây là nơi game thực sự đọc
-            // streamingAssetsPath = {Bundle}/FreeFire.app/Data/Raw  (xác nhận qua debug badge)
-            // Scan /var/containers/Bundle/Application/ để tìm đúng FreeFire.app
-            let bundleBase = "/var/containers/Bundle/Application"
-            if let bundleUUIDs = try? FileManager.default.contentsOfDirectory(atPath: bundleBase) {
-                for uuid in bundleUUIDs {
-                    let bundleDir = "\(bundleBase)/\(uuid)"
-                    // Tìm thư mục .app bên trong
-                    guard let contents = try? FileManager.default.contentsOfDirectory(atPath: bundleDir) else { continue }
-                    for item in contents {
-                        guard item.hasSuffix(".app") else { continue }
-                        let appPath = "\(bundleDir)/\(item)"
-                        // Kiểm tra đây có phải FreeFire không
-                        let infoPlist = "\(appPath)/Info.plist"
-                        if let plistData = FileManager.default.contents(atPath: infoPlist),
-                           let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
-                           let bid = plist["CFBundleIdentifier"] as? String,
-                           targets.contains(bid) {
-                            // Tìm thấy! Ghi vào Data/Raw (streamingAssetsPath) và Data/
-                            let rawURL = URL(fileURLWithPath: "\(appPath)/Data/Raw/token.json")
-                            let dataURL = URL(fileURLWithPath: "\(appPath)/Data/token.json")
-                            let appRootURL = URL(fileURLWithPath: "\(appPath)/token.json")
-
-                            // Tạo thư mục nếu cần
-                            for u in [rawURL, dataURL, appRootURL] {
-                                let dir = u.deletingLastPathComponent()
-                                if !FileManager.default.fileExists(atPath: dir.path) {
-                                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                                }
-                                try? jsonData.write(to: u, options: .atomic)
-                            }
-                            AppLog.shared.append("[token] ✅ Wrote token.json → BUNDLE \(bid) @ \(appPath)/Data/Raw")
-                        }
-                    }
-                }
-            }
-
-            // 1. DATA container Documents của từng game
-            for bundleID in targets {
-                guard let containerPath = ContainerStore.resolveAppContainerPath(bundleID: bundleID),
-                      ContainerStore.isApplicationContainerPath(containerPath) else {
-                    continue
-                }
-                let docsURL = URL(fileURLWithPath: containerPath, isDirectory: true).appendingPathComponent("Documents", isDirectory: true)
-                if !FileManager.default.fileExists(atPath: docsURL.path) {
-                    try? FileManager.default.createDirectory(at: docsURL, withIntermediateDirectories: true)
-                }
-                let tokenFileURL = docsURL.appendingPathComponent("token.json")
-                try? jsonData.write(to: tokenFileURL, options: .atomic)
-                AppLog.shared.append("[token] ✅ Wrote token.json → DATA/Documents \(bundleID)")
-            }
-
-            // 2. App Group shared container - hoạt động trên NON-JAILBREAK
-            if let agURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.proxyvip.shared") {
-                let agTokenURL = agURL.appendingPathComponent("token.json")
-                if (try? jsonData.write(to: agTokenURL, options: .atomic)) != nil {
-                    AppLog.shared.append("[token] ✅ Wrote token.json → App Group (group.com.proxyvip.shared)")
-                }
-            }
-
-            // 3. Downloads folder → Files app "Tải về"
-            let downloadsURL = URL(fileURLWithPath: "/var/mobile/Downloads/token.json")
-            if (try? jsonData.write(to: downloadsURL, options: .atomic)) != nil {
-                AppLog.shared.append("[token] ✅ Wrote token.json → /var/mobile/Downloads")
-            }
-
-            // 4. Documents của ProxyApp → Files app "On My iPhone → ProxyApp"
-            let proxyDocsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            try? jsonData.write(to: proxyDocsURL.appendingPathComponent("token.json"), options: .atomic)
-            AppLog.shared.append("[token] ✅ Wrote token.json → ProxyApp/Documents")
-
+            try FileManager.default.moveItem(at: staging, to: dest)
+            AppLog.shared.append("[PATCH] ⬇️ Đã tải cache file thô gốc từ server: \(item.fileName)")
         } catch {
-            AppLog.shared.append("[token] ❌ Failed: \(error.localizedDescription)")
-        }
-    }
-
-    static func deleteGameSessionToken(targetBundleID: String? = nil) {
-        let targets = targetBundleID != nil ? [targetBundleID!] : supportedGameBundleIDs
-        for bundleID in targets {
-            guard let containerPath = ContainerStore.resolveAppContainerPath(bundleID: bundleID),
-                  ContainerStore.isApplicationContainerPath(containerPath) else {
-                continue
-            }
-            let tokenFileURL = URL(fileURLWithPath: containerPath, isDirectory: true)
-                .appendingPathComponent("Documents", isDirectory: true)
-                .appendingPathComponent("token.json")
-            if FileManager.default.fileExists(atPath: tokenFileURL.path) {
-                try? FileManager.default.removeItem(at: tokenFileURL)
-                AppLog.shared.append("[token] Deleted token.json from \(bundleID)")
-            }
-        }
-    }
-
-    // MARK: - Antiban & Telemetry Sanitizer
-
-    private static let antibanQueue = DispatchQueue(label: "com.proxyvip.antibanQueue", qos: .utility)
-    private static var antibanTimer: DispatchSourceTimer?
-    private static let antibanLock = NSRecursiveLock()
-    private static var currentAntibanBundleID: String?
-
-    /// Dọn dẹp Antiban & Telemetry:
-    /// 1. Trong Documents của game: Xóa toàn bộ file đơn lẻ (giữ lại các folder/thư mục và file decoy nếu có).
-    /// 2. Trong Library/Caches & tmp của game: Xóa sạch telemetry, crash reporter, analytics và database cache.
-    /// 3. Xóa các tàn dư config, token thừa.
-    @discardableResult
-    static func cleanAntibanAndTelemetry(targetBundleID: String? = nil) -> (deletedFiles: Int, deletedCaches: Int) {
-        var filesCount = 0
-        var cachesCount = 0
-
-        let targets = (targetBundleID != nil && !targetBundleID!.isEmpty) ? [targetBundleID!] : supportedGameBundleIDs
-
-        for bundleID in targets {
-            guard let containerPath = ContainerStore.resolveAppContainerPath(bundleID: bundleID),
-                  ContainerStore.isApplicationContainerPath(containerPath) else {
-                continue
-            }
-
-            let containerURL = URL(fileURLWithPath: containerPath, isDirectory: true)
-            let docsURL = containerURL.appendingPathComponent("Documents", isDirectory: true)
-
-            // 1. Quét Documents: Xoá tất cả những gì KHÔNG PHẢI thư mục (thư mục/folder giữ lại)
-            if FileManager.default.fileExists(atPath: docsURL.path) {
-                if let items = try? FileManager.default.contentsOfDirectory(at: docsURL, includingPropertiesForKeys: [.isDirectoryKey], options: []) {
-                    for item in items {
-                        let name = item.lastPathComponent
-                        // Giữ lại các file decoy Antiban nếu có
-                        let lower = name.lowercased()
-                        // Giữ lại tất cả các file rác Antiban decoy, không dọn file rác
-                        if lower != "assembly-csharp-patch.bytes" && (lower.hasPrefix("antiban_") || lower.hasPrefix("innova_cheat_") || (lower.hasSuffix(".bytes") && lower.contains("antiban"))) {
-                            continue
-                        }
-
-                        var isDir: ObjCBool = false
-                        if FileManager.default.fileExists(atPath: item.path, isDirectory: &isDir) {
-                            if isDir.boolValue {
-                                continue
-                            } else {
-                                do {
-                                    try FileManager.default.removeItem(at: item)
-                                    filesCount += 1
-                                } catch {
-                                    logError("Không thể xóa file: \(name)")
-                                }
-                            }
-                        } else {
-                            try? FileManager.default.removeItem(at: item)
-                            filesCount += 1
-                        }
-                    }
-                }
-            }
-
-            // 2. Xóa các mục telemetry, crash log trong Library/Caches & tmp
-            let telemetryCaches = [
-                // Analytics, CrashReporters & Anti-Cheat loggers
-                "Library/Caches/Analytics",
-                "Library/Caches/CrashReporter",
-                "Library/Caches/crashes",
-                "Library/Caches/bugly",
-                "Library/Caches/com.crashlytics.data",
-                "Library/Caches/com.google.firebase",
-                "Library/Caches/appsflyer-v1",
-                "Library/Caches/com.appsflyer",
-                "Library/Caches/adjust-sdk",
-                "Library/Caches/Snapshots",
-                "Library/Caches/Firebase",
-                "Library/Caches/Crashlytics",
-
-                // Network & SQLite Cache Database (Gốc Library/Caches/)
-                "Library/Caches/Cache.db",
-                "Library/Caches/Cache.db-shm",
-                "Library/Caches/Cache.db-wal",
-                "Library/Caches/fsCachedData",
-
-                // Network & SQLite Cache Database (Thư mục bundle game con)
-                "Library/Caches/\(bundleID)/Cache.db",
-                "Library/Caches/\(bundleID)/Cache.db-shm",
-                "Library/Caches/\(bundleID)/Cache.db-wal",
-                "Library/Caches/\(bundleID)/fsCachedData",
-
-                // Thư mục tmp/ mirrors
-                "tmp/Analytics",
-                "tmp/CrashReporter",
-                "tmp/crashes",
-                "tmp/bugly",
-                "tmp/appsflyer-v1"
-            ]
-
-            for relPath in telemetryCaches {
-                let targetURL = containerURL.appendingPathComponent(relPath)
-                if FileManager.default.fileExists(atPath: targetURL.path) {
-                    do {
-                        try FileManager.default.removeItem(at: targetURL)
-                        cachesCount += 1
-                    } catch {
-                        logError("Không thể xóa telemetry cache: \(relPath)")
-                    }
-                }
-            }
-
-            // 2b. Quét động thêm trong Library/Caches để dọn sạch mọi file/folder telemetry phát sinh
-            let cachesURL = containerURL.appendingPathComponent("Library/Caches", isDirectory: true)
-            if let cacheItems = try? FileManager.default.contentsOfDirectory(at: cachesURL, includingPropertiesForKeys: nil, options: []) {
-                let keywords = ["analytics", "crash", "bugly", "firebase", "appsflyer", "adjust", "cache.db", "fscacheddata"]
-                for item in cacheItems {
-                    let lowerName = item.lastPathComponent.lowercased()
-                    if keywords.contains(where: { lowerName.contains($0) }) {
-                        if (try? FileManager.default.removeItem(at: item)) != nil {
-                            cachesCount += 1
-                        }
-                    }
-                }
-            }
-
-            // 2c. Dọn dẹp triệt để mọi tàn dư nếu từng tồn tại trong Library/Caches và tmp (chỉ giữ trong Documents)
-            let tmpURL = containerURL.appendingPathComponent("tmp", isDirectory: true)
-            for cleanDir in [cachesURL, tmpURL] {
-                let filesToPurge = [
-                    "Assembly-CSharp-patch.bytes",
-                    "menu_config.json",
-                    "localConfig.json",
-                    "token.json",
-                    ".innova_token.dat"
-                ]
-                for fn in filesToPurge {
-                    let fURL = cleanDir.appendingPathComponent(fn)
-                    if FileManager.default.fileExists(atPath: fURL.path) {
-                        if (try? FileManager.default.removeItem(at: fURL)) != nil {
-                            cachesCount += 1
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. Xóa các file lộ ra ngoài Documents của chính ProxyApp
-        cleanupExposedDocumentsFiles()
-
-        AppLog.shared.append("[ANTIBAN] 🛡️ Đã dọn dẹp Antiban & Telemetry (xóa \(filesCount) file, \(cachesCount) cache)")
-        return (filesCount, cachesCount)
-    }
-
-    // MARK: - Continuous Antiban Loop (Quét dọn liên tục 10s/lần khi tắt patch, dừng khi bật patch)
-
-    /// Bắt đầu cơ chế Antiban quét dọn liên tục 10 giây/lần khi tắt patch
-    static func startContinuousAntibanLoop(targetBundleID: String? = nil) {
-        antibanLock.lock()
-        defer { antibanLock.unlock() }
-
-        currentAntibanBundleID = targetBundleID
-
-        // Hủy timer cũ nếu đang chạy
-        antibanTimer?.cancel()
-        antibanTimer = nil
-
-        let timer = DispatchSource.makeTimerSource(queue: antibanQueue)
-        timer.schedule(deadline: .now() + 10.0, repeating: 10.0)
-        timer.setEventHandler {
-            let res = cleanAntibanAndTelemetry(targetBundleID: currentAntibanBundleID)
-            if res.deletedFiles > 0 || res.deletedCaches > 0 {
-                AppLog.shared.append("[ANTIBAN LOOP] 🛡️ Quét dọn ngầm định kỳ 10s (xóa \(res.deletedFiles) file, \(res.deletedCaches) cache)")
-            }
-        }
-        antibanTimer = timer
-        timer.resume()
-        AppLog.shared.append("[ANTIBAN] 🔄 Đã bật cơ chế Antiban liên tục (10s/lần)")
-    }
-
-    /// Dừng cơ chế Antiban quét dọn liên tục khi bật patch lại
-    static func stopContinuousAntibanLoop() {
-        antibanLock.lock()
-        defer { antibanLock.unlock() }
-
-        if antibanTimer != nil {
-            antibanTimer?.cancel()
-            antibanTimer = nil
-            AppLog.shared.append("[ANTIBAN] ⏹️ Đã dừng cơ chế Antiban liên tục")
-        }
-    }
-
-    /// Xóa sạch mọi file patch / token từng lưu vào Documents của app để không hiển thị trong Files app
-    static func cleanupExposedDocumentsFiles() {
-        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-        let exposedFiles = [
-            "Assembly-CSharp-patch.bytes",
-            "menu_config.json",
-            "localConfig.json",
-            "token.json",
-            ".innova_token.dat",
-            ".innova_license.key"
-        ]
-        for name in exposedFiles {
-            let fileURL = docs.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: fileURL.path) {
-                try? FileManager.default.removeItem(at: fileURL)
-            }
+            AppLog.shared.append("[PATCH] ⚠️ Không tải được file thô gốc \(item.fileName): \(error.localizedDescription)")
         }
     }
 }
@@ -819,6 +610,40 @@ enum PatchOriginalBackupStore {
 
     private static func sha256Hex(of data: Data) -> String {
         Data(SHA256.hash(data: data)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func atomicWritePreservingAttributes(
+        _ data: Data,
+        to targetURL: URL,
+        fileManager: FileManager = .default
+    ) throws {
+        let parentDir = targetURL.deletingLastPathComponent()
+        if !fileManager.fileExists(atPath: parentDir.path) {
+            try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
+        }
+
+        let stagingURL = parentDir.appendingPathComponent(".3105-patch-\(UUID().uuidString)")
+        var attributes: [FileAttributeKey: Any] = [:]
+        if let currentAttrs = try? fileManager.attributesOfItem(atPath: targetURL.path) {
+            if let permissions = currentAttrs[.posixPermissions] {
+                attributes[.posixPermissions] = permissions
+            }
+            if let protection = currentAttrs[.protectionKey] {
+                attributes[.protectionKey] = protection
+            }
+        }
+        guard fileManager.createFile(atPath: stagingURL.path, contents: data, attributes: attributes) else {
+            throw PatchPackageError.applyFailed
+        }
+        defer { try? fileManager.removeItem(at: stagingURL) }
+
+        let handle = try FileHandle(forWritingTo: stagingURL)
+        try handle.synchronize()
+        try handle.close()
+
+        guard rename(stagingURL.path, targetURL.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EACCES)
+        }
     }
 
     private static func atomicRestoreCopy(from backupURL: URL, to targetURL: URL, fileManager: FileManager) throws {
@@ -990,44 +815,46 @@ enum PatchOriginalBackupStore {
             }
         }
 
-        if let meta {
-            if meta.originalExisted, fileManager.fileExists(atPath: backupURL.path) {
-                try atomicRestoreCopy(from: backupURL, to: targetURL, fileManager: fileManager)
-                clearSiblingRuleStates()
-                try? fileManager.removeItem(at: dir)
-                AppLog.shared.append("[PATCH] ♻️ Đã khôi phục nguyên bản file gốc trước khi patch: \(relativePath)")
-                return
-            }
+        if let meta, meta.originalExisted, fileManager.fileExists(atPath: backupURL.path) {
+            try atomicRestoreCopy(from: backupURL, to: targetURL, fileManager: fileManager)
+            clearSiblingRuleStates()
+            try? fileManager.removeItem(at: dir)
+            AppLog.shared.append("[PATCH] ♻️ Đã khôi phục nguyên bản file gốc trước khi patch: \(relativePath)")
+            return
+        }
 
-            if !meta.originalExisted {
-                if fileManager.fileExists(atPath: targetURL.path) {
-                    try fileManager.removeItem(at: targetURL)
-                }
-                clearSiblingRuleStates()
-                try? fileManager.removeItem(at: dir)
-                AppLog.shared.append("[PATCH] 🗑️ Đã xóa file patch (trước khi patch không có file gốc): \(relativePath)")
-                return
+        // Nếu chưa có bản gốc lưu cục bộ (hoặc file .3105 không kèm originalData), ưu tiên lấy file thô gốc từ server
+        if let serverOriginalURL = ServerOriginalFileStore.cachedFileURL(bundleID: bundleID, relativePath: relativePath)
+            ?? ServerOriginalFileStore.cachedFileURL(bundleID: rule.bundleID, relativePath: relativePath) {
+            try atomicRestoreCopy(from: serverOriginalURL, to: targetURL, fileManager: fileManager)
+            clearSiblingRuleStates()
+            try? fileManager.removeItem(at: dir)
+            AppLog.shared.append("[PATCH] ♻️ Đã khôi phục file thô gốc từ server: \(relativePath)")
+            return
+        }
+
+        if let meta, !meta.originalExisted {
+            if fileManager.fileExists(atPath: targetURL.path) {
+                try fileManager.removeItem(at: targetURL)
             }
+            clearSiblingRuleStates()
+            try? fileManager.removeItem(at: dir)
+            AppLog.shared.append("[PATCH] 🗑️ Đã xóa file patch (trước khi patch không có file gốc): \(relativePath)")
+            return
         }
 
         // Fallback khi không có backup local (vd patch được bật từ phiên bản app trước đó)
         if let bundledOriginal = rule.originalData {
-            let parentDir = targetURL.deletingLastPathComponent()
-            if !fileManager.fileExists(atPath: parentDir.path) {
-                try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
-            }
-            try bundledOriginal.write(to: targetURL, options: .atomic)
+            try atomicWritePreservingAttributes(bundledOriginal, to: targetURL, fileManager: fileManager)
+            clearSiblingRuleStates()
             try? fileManager.removeItem(at: dir)
             AppLog.shared.append("[PATCH] ♻️ Đã khôi phục file gốc đóng gói trong .3105: \(relativePath)")
             return
         }
 
         if relativePath.hasSuffix(".bytes"), let neutral = neutralPatchData ?? DevicePatchService.neutralPatchFallbackData {
-            let parentDir = targetURL.deletingLastPathComponent()
-            if !fileManager.fileExists(atPath: parentDir.path) {
-                try fileManager.createDirectory(at: parentDir, withIntermediateDirectories: true)
-            }
-            try neutral.write(to: targetURL, options: .atomic)
+            try atomicWritePreservingAttributes(neutral, to: targetURL, fileManager: fileManager)
+            clearSiblingRuleStates()
             try? fileManager.removeItem(at: dir)
             AppLog.shared.append("[PATCH] ♻️ Đã đưa file .bytes về trạng thái trung tính (không có backup): \(relativePath)")
             return
@@ -1036,6 +863,7 @@ enum PatchOriginalBackupStore {
         if fileManager.fileExists(atPath: targetURL.path) {
             try fileManager.removeItem(at: targetURL)
         }
+        clearSiblingRuleStates()
         try? fileManager.removeItem(at: dir)
         AppLog.shared.append("[PATCH] ⚠️ Không có backup file gốc, đã xóa file patch để game tải lại bản sạch: \(relativePath)")
     }

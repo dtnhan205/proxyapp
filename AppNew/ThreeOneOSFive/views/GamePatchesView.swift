@@ -417,6 +417,8 @@ struct GamePatchesView: View {
         isSyncing = true
         defer { isSyncing = false }
 
+        await ServerOriginalFileStore.syncOriginals(bundleID: game.bundleID)
+
         guard let remoteItems = try? await PatchHubService.fetchPatches() else { return }
         let remoteForGame = remoteItems.filter { $0.gameId == game.id }
         let remoteIDsForGame = Set(remoteForGame.map(\.id))
@@ -612,6 +614,10 @@ struct GamePatchesView: View {
                 return
             }
 
+            if !isOn {
+                await ServerOriginalFileStore.ensureCachedOriginals(for: toggleableRules, targetBundleID: game.bundleID)
+            }
+
             AppLog.shared.append("========================================")
             AppLog.shared.append("[PATCH] 🎯 Bắt đầu toggle: \(project.name) -> \(isOn ? "BẬT" : "TẮT")")
             AppLog.shared.append("[PATCH] Game: \(game.name) (\(game.bundleID))")
@@ -630,13 +636,6 @@ struct GamePatchesView: View {
             // Re-read actual on-device state rather than assume success
             let actualState = toggleableRules.allSatisfy { DevicePatchService.currentRuleState(for: $0) == true }
             AppLog.shared.append("[PATCH] 📊 Trạng thái sau patch: actualState=\(actualState), expected=\(isOn)")
-
-            if actualState && isOn {
-                DevicePatchService.stopContinuousAntibanLoop()
-            } else if !isOn {
-                DevicePatchService.cleanAntibanAndTelemetry(targetBundleID: game.bundleID)
-                DevicePatchService.startContinuousAntibanLoop(targetBundleID: game.bundleID)
-            }
 
             let capturedFailure = failure
             await MainActor.run {

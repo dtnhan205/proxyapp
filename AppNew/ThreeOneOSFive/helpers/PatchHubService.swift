@@ -13,6 +13,17 @@ struct RemotePatchSummary: Decodable, Identifiable, Equatable {
     let gameId: String?
 }
 
+struct RemoteOriginalFileSummary: Codable, Identifiable, Equatable {
+    let id: String
+    let gameId: String?
+    let bundleID: String
+    let relativePath: String
+    let fileName: String
+    let sizeBytes: Int64
+    let sha256: String
+    let uploadedAt: String?
+}
+
 struct RemoteGameSummary: Decodable, Identifiable, Equatable, Hashable {
     let id: String
     let name: String
@@ -534,6 +545,36 @@ enum PatchHubService {
         let destination = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("3105")
+        try FileManager.default.moveItem(at: tempURL, to: destination)
+        return destination
+    }
+
+    static func fetchOriginalFiles() async throws -> [RemoteOriginalFileSummary] {
+        let url = baseURL.appendingPathComponent("api/original-files")
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw PatchHubError.invalidResponse
+        }
+        struct Envelope: Decodable { let originals: [RemoteOriginalFileSummary] }
+        return try JSONDecoder().decode(Envelope.self, from: data).originals
+    }
+
+    static func downloadOriginalFile(_ summary: RemoteOriginalFileSummary) async throws -> URL {
+        let url = baseURL.appendingPathComponent("api/original-files/\(summary.id)/download")
+        let (tempURL, response) = try await URLSession.shared.download(from: url)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            try? FileManager.default.removeItem(at: tempURL)
+            throw PatchHubError.invalidResponse
+        }
+        if !summary.sha256.isEmpty {
+            guard try digest(of: tempURL) == summary.sha256.lowercased() else {
+                try? FileManager.default.removeItem(at: tempURL)
+                throw PatchHubError.checksumMismatch
+            }
+        }
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("orig")
         try FileManager.default.moveItem(at: tempURL, to: destination)
         return destination
     }
